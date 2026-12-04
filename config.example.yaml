@@ -1,0 +1,597 @@
+# Example hysp-llm-router configuration (same shape as the tracked reference `config.yaml` in this repo).
+# Copy to config.yaml (often gitignored) or pass: hysp-llm-router -config path/to/this/file
+#
+# Trimmed example: one latest representative model per family/capability (not every SKU).
+# Env: AZURE_OPENAI_API_KEY_A, AZURE_OPENAI_API_KEY_TTS (tts-hd deployment), VERTEXAI_API_KEY_D, VERTEXAI_API_KEY_E
+# Optional Inworld audio: INWORLD_API_KEY_F when using provider `inworld` below.
+# Optional Volcengine (Doubao) TTS: VOLCENGINE_TTS_API_KEY when using provider `volcengine-tts` below.
+# Optional Lightricks LTX: LTX_API_KEY when using provider `ltx-default` and model `ltx-2-fast` below.
+
+server:
+  listen: ":8080"
+  # Optional: second listener for GET /metrics only.
+  # metrics_listen: ":9090"
+
+router:
+  api_key_env: ""
+  # Optional: HYSP_LLM_ROUTER_ADMIN_KEY for GET /v1/admin/* (overview, accounts, usage)
+  # admin_api_key_env: "HYSP_LLM_ROUTER_ADMIN_KEY"
+
+# Shared Postgres for usage tracking and account API keys.
+# database:
+#   dsn_env: HYSP_LLM_ROUTER_DB_DSN
+#
+# account_keys:
+#   enabled: true
+
+defaults:
+  upstream_timeout: 30m
+  fallback_timeout: 5m
+  breaker_cooldown: 30s
+  realtime_dial_timeout: 10s
+  realtime_max_duration: 30m
+  realtime_idle_timeout: 5m
+  realtime_max_msg_size: 4194304
+
+# Optional: persist token usage for chat endpoints to Postgres (requires database.dsn_env).
+# database:
+#   dsn_env: HYSP_LLM_ROUTER_DB_DSN
+# usage_tracking:
+#   enabled: true
+#   raw_body_mode: on_failure  # always | on_failure (default) | never
+#   debug_capture:
+#     enabled: false
+#     max_body_bytes: 20971520  # 20 MiB per side
+#     retention: 72h
+#   video_tasks:                 # MiniMax H3 async lifecycle; on when omitted and usage_tracking is enabled
+#     enabled: true
+#     poll_interval: 30s         # one batched query per provider per tick
+#     batch_size: 100            # tasks claimed per tick, max 200
+#     max_track_age: 24h
+# account_keys:
+#   enabled: true
+
+capability_profiles:
+  openai_chat: [chat]
+  openai_realtime: [realtime]
+  # TTS (speech): use with client_apis: [openai_audio_speech]. STT (transcript): use openai_transcript + [openai_audio_transcriptions]. Both tags are still `audio` for GET /v1/models?capability=audio.
+  openai_audio: [audio]
+  openai_transcript: [audio]
+  # Chat + audio modalities (e.g. gpt-audio-* on /v1/chat/completions).
+  openai_chat_audio: [chat, audio]
+  openai_image: [image]
+  vertex_live_realtime: [realtime]
+  vertex_chat: [chat]
+  vertex_chat_image: [chat, image]
+  vertex_chat_video: [chat, video]
+  embedding_only: [embedding]
+
+speech_voice_profiles:
+  openai_tts_standard:
+    - id: alloy
+    - id: ash
+    - id: ballad
+    - id: coral
+    - id: echo
+    - id: fable
+    - id: nova
+    - id: onyx
+    - id: sage
+    - id: shimmer
+    - id: verse
+    - id: marin
+    - id: cedar
+
+  # Doubao 2.0 voices — trimmed sample. The tracked config.yaml instead keeps the full
+  # 443-voice catalog in its own file and pulls it in with:
+  #
+  #   speech_voice_profiles_files:
+  #     - voices/doubao-seed-tts-2.0.yaml
+  #
+  # (paths relative to this config; each file is a bare `<profile id>: [voices…]` map.)
+  #
+  # This catalog only feeds GET /v1/audio/voices — it does NOT gate synthesis. Any voice
+  # id in the request is forwarded upstream, so newly released voices need no config change.
+  # 2.0 ids end in _uranus_bigtts (or ICL_uranus_*_tob for role voices) and only work with
+  # resource id seed-tts-2.0; a 1.0 voice returns 403. Full list:
+  # https://www.volcengine.com/docs/6561/1257544
+  doubao_seed_tts_2_0:
+    - id: zh_female_shuangkuaisisi_uranus_bigtts
+      name: 爽快思思
+    - id: zh_female_vv_uranus_bigtts
+      name: Vivi
+      description: Supports dongbei / shaanxi / sichuan via additions.explicit_dialect
+    - id: zh_female_gaolengyujie_uranus_bigtts
+      name: 高冷御姐
+    - id: zh_female_xiaohe_uranus_bigtts
+      name: 小何
+
+# Vendor-scoped TTS synthesis defaults for POST /v1/audio/speech, referenced by
+# `speech_params_profile` on a model row (or set inline as `speech_params`).
+# Operational knobs only — per-utterance expression belongs on the request
+# (speed, instructions, emotion, emotion_scale), which always wins over these.
+speech_param_profiles:
+  doubao_zh_narration:
+    volcengine:
+      sample_rate: 24000
+      additions:
+        explicit_language: zh-cn
+        disable_markdown_filter: true
+
+# Upstream rate-limit boundaries, referenced by `quota` on a routing row. Rows
+# on one key share a single gate and window pair, so the numbers live here once
+# instead of being repeated (and drifting) per row.
+#
+# Deployments that run several routers against the same vendor accounts can move
+# this block — together with `providers:` — into a file shared by all of them:
+#
+#   quota_defs_file: quotas.yaml    # relative to this file; providers: + quotas:
+#
+# A provider in that file that no local routing row uses is skipped, so one copy
+# can carry the union of every deployment's accounts.
+quotas:
+  vertex-d/us-central1/gemini-3.1-flash-image:
+    providers: [vertex-bundle-d]
+    upstream_model: google/gemini-3.1-flash-image
+    max_rpm: 1000
+    max_concurrency: 20
+    queue_capacity: 100
+    note: "project x region x base model; the compat and native paths share it"
+
+  vertex-e/us-central1/gemini-3.1-flash-image:
+    providers: [vertex-bundle-e]
+    upstream_model: google/gemini-3.1-flash-image
+    max_rpm: 1000
+    max_concurrency: 20
+    queue_capacity: 100
+    note: "same boundary shape on the other project"
+
+# Local protection knobs only: a smaller cluster may run less concurrency than
+# the shared default. Upstream limits are deliberately not overridable — those
+# belong to the vendor account, not to a deployment. An explicit 0 = unlimited.
+# quota_overrides:
+#   vertex-d/us-central1/gemini-3.1-flash-image:
+#     max_concurrency: 8
+
+# When several routers share the vendor accounts above, each one's windows only
+# see its own traffic, so all of them admit up to the full limit and the vendor
+# sees the sum. `peers` fixes that: instances exchange what they have spent since
+# the last exchange and fold each other's numbers into the same windows.
+#
+# cluster:
+#   # Peers file our usage under this id and refuse ids they do not know, so it
+#   # must be stable — no hostname default once peers are enabled.
+#   instance_id: dev
+#   # Our own inbound credential: what arriving peers must present. Each instance
+#   # owns one, so a key can be rotated without touching the others.
+#   peer_key_env: PEER_ROUTER_KEY_DEV
+#   peers:
+#     - id: bc-prod                 # that instance's cluster.instance_id
+#       base_url: https://llm-router.example.com
+#       api_key_env: PEER_ROUTER_KEY_BC_PROD   # that peer's inbound key
+#       # Wire the edge up first, turn it on once the exchange is seen to work.
+#       enabled: false
+#   broadcast:
+#     interval: 1s                  # how often deltas are pushed
+#     threshold_ratio: 0.02         # exchange early past this share of a limit
+#     timeout: 2s
+#     stale_after: 15s              # silence past which a peer's spend is unknown
+#     stale_clamp_ratio: 0.6        # tighten admission while it is unknown
+#     headroom_ratio: 0.95          # standing room for exchange lag
+
+# Self-hosted observability. Sampling is what /v1/admin/quotas reads; alerting
+# runs the same snapshots through a fixed rule catalog. Both default to on, and
+# both work without a database (you lose history, not the live view).
+#
+# observability:
+#   quota_sampling:
+#     interval: 10s
+#     retention: 24h
+#     skip_idle: true               # do not write rows for quotas with no traffic
+#   alerts:
+#     interval: 30s
+#     retention: 30d                # llm_router_alert_events
+#     # Optional. Transitions are always logged and persisted, so this is a
+#     # delivery convenience, never a dependency.
+#     webhook_url_env: ALERT_WEBHOOK_URL
+#     thresholds:
+#       quota_utilization: 0.9      # share of a configured limit that counts as near
+#       peer_staleness: 15s         # silence worth waking someone for
+#       queue_eta: 60s              # admission wait callers will not sit through
+
+providers:
+  - id: azure-openai-a
+    kind: openai
+    base_url: "https://YOUR_RESOURCE.openai.azure.com/openai/v1"
+    api_key_env: AZURE_OPENAI_API_KEY_A
+
+  - id: azure-openai-realtime-15
+    kind: openai
+    endpoint_mode: configured
+    auth_header: api-key
+    http1_only: true
+    base_url: "https://YOUR_RESOURCE.cognitiveservices.azure.com/openai/realtime"
+    api_key_env: AZURE_OPENAI_API_KEY_A
+    query:
+      api-version: "2024-10-01-preview"
+      deployment: "gpt-realtime-1.5"
+
+  - id: azure-openai-4o-transcribe
+    kind: openai
+    endpoint_mode: configured
+    base_url: "https://YOUR_RESOURCE.cognitiveservices.azure.com/openai/deployments/gpt-4o-transcribe"
+    api_key_env: AZURE_OPENAI_API_KEY_A
+    query:
+      api-version: "2025-03-01-preview"
+
+  - id: azure-openai-tts-hd
+    kind: openai
+    endpoint_mode: configured
+    base_url: "https://YOUR_RESOURCE.cognitiveservices.azure.com/openai/deployments/tts-hd"
+    api_key_env: AZURE_OPENAI_API_KEY_TTS
+    query:
+      api-version: "2025-03-01-preview"
+
+  # OpenAI-shaped /v1/audio/* routes adapted to api.inworld.ai (TTS + STT).
+  - id: inworld
+    kind: inworld
+    auth_header: basic
+    api_key_env: INWORLD_API_KEY_F
+
+  # OpenAI-shaped POST /v1/audio/speech adapted to ElevenLabs (scaffold: 501 until adapter lands).
+  # - id: elevenlabs
+  #   kind: elevenlabs
+  #   api_key_env: ELEVENLABS_API_KEY
+
+  # OpenAI-shaped POST /v1/audio/speech adapted to Volcengine (Doubao) v3 TTS.
+  # Two channels with different endpoints, credentials and billing:
+  #   kind: volcengine      speech console  (.../api/v3/tts/unidirectional),      per-character billing
+  #   kind: volcengine-ark  Ark Agent Plan  (.../api/v3/plan/tts/unidirectional), AFP quota
+  # api_key_env holds the new-console API key, or "<app_id>|<access_token>" for the
+  # legacy speech console (kind: volcengine only). See docs/volcengine-tts-adapter.md.
+  - id: volcengine-tts
+    kind: volcengine
+    api_key_env: VOLCENGINE_TTS_API_KEY
+    # base_url defaults to https://openspeech.bytedance.com (per-kind path appended).
+
+  - id: vertex-bundle-d
+    kind: vertex-ai
+    project_id: your-gcp-project
+    location: global
+    api_key_env: VERTEXAI_API_KEY_D
+  - id: vertex-bundle-e
+    kind: vertex-ai
+    project_id: your-gcp-project
+    location: global
+    api_key_env: VERTEXAI_API_KEY_E
+
+  - id: vertexai-native-uscentral1-d
+    kind: vertexai-native
+    project_id: your-gcp-project
+    location: us-central1
+    api_key_env: VERTEXAI_API_KEY_D
+
+  - id: vertexai-native-uscentral1-e
+    kind: vertexai-native
+    project_id: your-gcp-project
+    location: us-central1
+    api_key_env: VERTEXAI_API_KEY_E
+
+  - id: vertexai-native-live-e
+    kind: vertexai-native
+    location: us-central1
+    api_key_env: VERTEXAI_API_KEY_E
+
+  - id: ltx-default
+    kind: ltx
+    base_url: https://api.ltx.video/v1
+    api_key_env: LTX_API_KEY
+
+  - id: h3-api-nexus
+    kind: minimax
+    base_url: https://api.example.com
+
+# Optional `client_apis` on each model narrows `GET /v1/models` inbound_client_apis (e.g. [openai_chat, openai_responses], [openai_audio_transcriptions], [openai_audio_speech], [openai_realtime]).
+# Optional `request_fixups` enables opt-in request body rewrites before forwarding (default: passthrough).
+#   normalize_chat_custom_tools — rewrites Responses-style flat custom tools (e.g. Cursor BYOK ApplyPatch)
+#   into Chat Completions nested shape for Azure/OpenAI chat completions.
+
+models:
+  # GPT-5 chat family (latest SKU shown here).
+  "gpt-5.5":
+    upstream_model: gpt-5.5
+    capabilities_profile: openai_chat_image
+    client_apis: [openai_chat, openai_responses]
+    input_modalities: [text, image]
+    # request_fixups: [normalize_chat_custom_tools]  # enable for Cursor BYOK on Azure/OpenAI chat
+    routing:
+      strategy: round_robin
+      accounts:
+        - provider: azure-openai-a
+
+  "gpt-audio-1.5":
+    upstream_model: gpt-audio-1.5
+    capabilities_profile: openai_chat_audio
+    client_apis: [openai_chat, openai_responses]
+    input_modalities: [text, audio]
+    routing:
+      strategy: round_robin
+      accounts:
+        - provider: azure-openai-a
+          # max_tpm: 200000  # sliding 60s token window; chat/responses/messages only
+          # tpm_estimate:    # optional; omitted fields use defaults
+          #   bytes_per_token: 4
+          #   penalty_ratio: 1.0
+          #   default_output: 512
+          #   min_samples: 5
+          #   ewma_alpha: 0.2
+
+  "gpt-realtime-1.5":
+    upstream_model: gpt-realtime-1.5
+    capabilities_profile: openai_realtime
+    client_apis: [openai_realtime]
+    routing:
+      strategy: round_robin
+      accounts:
+        - provider: azure-openai-realtime-15
+          max_concurrency: 5
+          queue_capacity: 10
+
+  # gpt-4o transcription family (full model).
+  "gpt-4o-transcribe":
+    upstream_model: gpt-4o-transcribe
+    capabilities_profile: openai_transcript
+    client_apis: [openai_audio_transcriptions]
+    routing:
+      strategy: round_robin
+      accounts:
+        - provider: azure-openai-4o-transcribe
+          max_concurrency: 20
+          queue_capacity: 100
+
+  # Speech: HD tier only (drops parallel `tts` / `tts-1*` SKUs).
+  "tts-hd":
+    upstream_model: tts-hd
+    capabilities_profile: openai_audio
+    client_apis: [openai_audio_speech]
+    speech_voices_profile: openai_tts_standard
+    routing:
+      strategy: round_robin
+      accounts:
+        - provider: azure-openai-tts-hd
+          max_concurrency: 2
+          queue_capacity: 10
+
+  # Inworld Realtime TTS 1.5 (logical ids → Inworld modelId).
+  "inworld-tts-1.5-max":
+    upstream_model: inworld-tts-1.5-max
+    capabilities_profile: openai_audio
+    client_apis: [openai_audio_speech]
+    speech_voices:
+      - adapter: inworld
+        languages:
+          - EN_US
+    routing:
+      strategy: round_robin
+      accounts:
+        - provider: inworld
+
+  "inworld-tts-1.5-mini":
+    upstream_model: inworld-tts-1.5-mini
+    capabilities_profile: openai_audio
+    client_apis: [openai_audio_speech]
+    speech_voices:
+      - adapter: inworld
+        languages:
+          - EN_US
+    routing:
+      strategy: round_robin
+      accounts:
+        - provider: inworld
+
+  # Volcengine (Doubao) TTS. upstream_model becomes X-Api-Resource-Id, which selects
+  # both the model generation and the billing tier — so one provider backs several
+  # logical models. A voice belongs to exactly one generation: pairing a 1.0 voice
+  # with seed-tts-2.0 returns 403. See docs/volcengine-tts-adapter.md.
+  "doubao-seed-tts-2.0":
+    upstream_model: seed-tts-2.0
+    capabilities_profile: openai_audio
+    client_apis: [openai_audio_speech]
+    speech_voices_profile: doubao_seed_tts_2_0
+    speech_params_profile: doubao_zh_narration
+    routing:
+      strategy: round_robin
+      accounts:
+        - provider: volcengine-tts
+
+  "inworld-stt-whisper-large-v3":
+    upstream_model: groq/whisper-large-v3
+    capabilities_profile: openai_transcript
+    client_apis: [openai_audio_transcriptions]
+    routing:
+      strategy: round_robin
+      accounts:
+        - provider: inworld
+          max_concurrency: 10
+          queue_capacity: 50
+
+  "whisper-1":
+    upstream_model: whisper-1
+    capabilities_profile: openai_transcript
+    client_apis: [openai_audio_transcriptions]
+    routing:
+      strategy: round_robin
+      accounts:
+        - provider: azure-openai-a
+
+  "gemini-live-2.5-flash-native-audio":
+    upstream_model: gemini-live-2.5-flash-native-audio
+    capabilities_profile: vertex_live_realtime
+    routing:
+      strategy: round_robin
+      accounts:
+        - provider: vertexai-native-live-e
+          max_concurrency: 5
+          queue_capacity: 10
+
+  # Gemini chat: latest Flash + Pro previews (drops 2.5 Flash/Pro rows).
+  "gemini-3-flash-preview":
+    capabilities_profile: vertex_chat
+    input_modalities: [text, image, audio]
+    routing:
+      strategy: round_robin
+      accounts:
+        - provider: vertex-bundle-d
+          kind: vertexai
+          upstream_model: google/gemini-3-flash-preview
+        - provider: vertex-bundle-d
+          kind: vertexai-native
+        - provider: vertex-bundle-e
+          kind: vertexai
+          upstream_model: google/gemini-3-flash-preview
+        - provider: vertex-bundle-e
+          kind: vertexai-native
+
+  "gemini-3.5-flash":
+    capabilities_profile: vertex_chat
+    input_modalities: [text, image, audio]
+    routing:
+      strategy: round_robin
+      accounts:
+        - provider: vertex-bundle-d
+          kind: vertexai
+          upstream_model: google/gemini-3.5-flash
+        - provider: vertex-bundle-d
+          kind: vertexai-native
+        - provider: vertex-bundle-e
+          kind: vertexai
+          upstream_model: google/gemini-3.5-flash
+        - provider: vertex-bundle-e
+          kind: vertexai-native
+
+  "gemini-3.1-pro-preview":
+    capabilities_profile: vertex_chat
+    input_modalities: [text, image, audio]
+    routing:
+      strategy: round_robin
+      accounts:
+        - provider: vertex-bundle-d
+          kind: vertexai
+          upstream_model: google/gemini-3.1-pro-preview
+        - provider: vertex-bundle-d
+          kind: vertexai-native
+        - provider: vertex-bundle-e
+          kind: vertexai
+          upstream_model: google/gemini-3.1-pro-preview
+        - provider: vertex-bundle-e
+          kind: vertexai-native
+
+  "gemini-3.1-flash-image":
+    capabilities_profile: vertex_chat_image
+    input_modalities: [text, image]
+    routing:
+      strategy: round_robin
+      accounts:
+        # The OpenAI-compatible and native paths hit the same Vertex quota
+        # (project x region x base model), so they name the same quota key and
+        # share one window. Rows on one key must agree on the limits.
+        - provider: vertex-bundle-d
+          kind: vertexai
+          upstream_model: google/gemini-3.1-flash-image
+          quota: vertex-d/us-central1/gemini-3.1-flash-image
+        - provider: vertex-bundle-d
+          kind: vertexai-native
+          quota: vertex-d/us-central1/gemini-3.1-flash-image
+        - provider: vertex-bundle-e
+          kind: vertexai
+          upstream_model: google/gemini-3.1-flash-image
+          quota: vertex-e/us-central1/gemini-3.1-flash-image
+        - provider: vertex-bundle-e
+          kind: vertexai-native
+          quota: vertex-e/us-central1/gemini-3.1-flash-image
+
+  "gemini-3-pro-image":
+    capabilities_profile: vertex_chat_image
+    input_modalities: [text, image]
+    routing:
+      strategy: round_robin
+      accounts:
+        - provider: vertex-bundle-d
+          kind: vertexai
+          upstream_model: google/gemini-3-pro-image
+        - provider: vertex-bundle-d
+          kind: vertexai-native
+        - provider: vertex-bundle-e
+          kind: vertexai
+          upstream_model: google/gemini-3-pro-image
+        - provider: vertex-bundle-e
+          kind: vertexai-native
+
+  # Veo 3.1 family (standard generate SKU; drops fast/lite variants).
+  "veo-3.1-generate-001":
+    capabilities_profile: vertex_chat_video
+    client_apis: [gemini_native, openai_videos]
+    routing:
+      strategy: round_robin
+      accounts:
+        - provider: vertexai-native-uscentral1-d
+        - provider: vertexai-native-uscentral1-e
+
+  "ltx-2-fast":
+    capabilities: [video]
+    client_apis: [ltx_native]
+    routing:
+      strategy: round_robin
+      accounts:
+        - provider: ltx-default
+
+  "minimax-h3-local":
+    upstream_model: MiniMax-H3
+    capabilities: [video]
+    client_apis: [minimax_video]
+    routing:
+      strategy: round_robin
+      accounts:
+        - provider: h3-api-nexus
+
+  # Grok on Vertex (latest generation shown).
+  "grok-4.20-non-reasoning":
+    capabilities_profile: vertex_chat
+    routing:
+      strategy: round_robin
+      accounts:
+        - provider: vertex-bundle-d
+          kind: vertexai
+          upstream_model: xai/grok-4.20-non-reasoning
+        - provider: vertex-bundle-e
+          kind: vertexai
+          upstream_model: xai/grok-4.20-non-reasoning
+
+embedding_models:
+  # OpenAI embedding-3 family (largest SKU).
+  "text-embedding-3-large":
+    upstream_model: text-embedding-3-large
+    capabilities_profile: embedding_only
+    routing:
+      strategy: round_robin
+      accounts:
+        - provider: azure-openai-a
+
+  # Vertex embeddings (single representative model).
+  "gemini-embedding-001":
+    upstream_model: gemini-embedding-001
+    capabilities_profile: embedding_only
+    routing:
+      strategy: round_robin
+      accounts:
+        - provider: vertex-bundle-d
+          kind: vertexai-native
+        - provider: vertex-bundle-e
+          kind: vertexai-native
+
+catalog:
+  auto:
+    - model: gpt-5.5
+      price: 3
+      latency: 5
+      context_window: 128000

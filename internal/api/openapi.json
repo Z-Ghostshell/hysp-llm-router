@@ -1,0 +1,2403 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "hysp-llm-router",
+    "description": "HTTP API for the hysp-llm-router LLM gateway. Request/response bodies follow upstream provider shapes (OpenAI, Anthropic, Gemini native).\n\n**Inbound auth** (when `router.api_key_env` is set): send `Authorization: Bearer <key>`, or `x-api-key: <key>`, or for WebSocket **GET /v1/realtime** only `?api_key=<key>`. When the env name is unset or empty, these routes do not require a client key.\n\n**Admin** route **GET /v1/admin/overview** is registered only when `router.admin_api_key_env` is set; it uses a separate key from the inbound router key.\n\n`GET /v1/models` lists the union of YAML **`models`** and **`embedding_models`** with **`capabilities`** from config (**`capabilities`** or **`capabilities_profile`**); **`?capability=`** filters require all listed tags. **`POST /images`** proxies OpenAI Images **`generations`** (**`POST …/v1/images/generations`**) for upstream **`kind: openai`** or **`kind: xai`**. Native Gemini / Vertex image output (Flash Image and similar) uses **`inbound_client_apis` `gemini_native`** and **`POST /v1beta/models/{logicalModel}:generateContent`** (or **`streamGenerateContent`**) with a Google Gemini body, not **`POST /images`**. `inbound_client_apis` may include `openai_responses`, `openai_images`, `openai_audio_transcriptions`, and `openai_audio_speech` for OpenAI-shaped routes backed by **`kind: openai`** or **`kind: xai`** (subset per capability); **`openai_videos`** is advertised for **`vertexai-native`** models that include **`video`** capability (**`POST /v1/videos`** → Vertex Veo LRO). **`ltx_native`** is advertised for **`kind: ltx`** models with **`video`** (**`POST /v1/native/ltx/...`**: transparent proxy to Lightricks LTX, often **`application/octet-stream`** MP4 on success). Optional YAML **`client_apis`** only affects that metadata list, not whether routes are served.\n\n**GET /v1/audio/voices** lists router-configured static TTS voices per logical model: inline **`speech_voices`** or resolved **`speech_voices_profile`** from top-level **`speech_voice_profiles`**; it does not call upstream.\n\n**POST /v1/ocr** proxies Azure Mistral Document AI OCR for logical models with **`ocr`** capability (advertised as **`inbound_client_apis` `mistral_ocr`**). Request JSON includes logical **`model`** plus a **`document`** object (`type: image_url` / `document_url` with a data URL or https URL).\n\nSee the repository `docs/hysp-llm-router.md` for full behavior.",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "Router base URL"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Health"
+    },
+    {
+      "name": "Dashboard"
+    },
+    {
+      "name": "Models"
+    },
+    {
+      "name": "OpenAI-compatible"
+    },
+    {
+      "name": "Anthropic-compatible"
+    },
+    {
+      "name": "Embeddings"
+    },
+    {
+      "name": "OCR",
+      "description": "Mistral Document AI OCR via **`POST /v1/ocr`** (Azure Foundry; image/PDF base64 in JSON). Requires logical models with **`ocr`** capability."
+    },
+    {
+      "name": "Images",
+      "description": "OpenAI Images **`POST /images`** (**generations**). Native Gemini image generation lives under **`Gemini native`** (**`:generateContent`**)."
+    },
+    {
+      "name": "Gemini native"
+    },
+    {
+      "name": "Realtime"
+    },
+    {
+      "name": "Admin"
+    },
+    {
+      "name": "Observability"
+    },
+    {
+      "name": "LTX native"
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Liveness",
+        "responses": {
+          "200": {
+            "description": "Plain text `ok`"
+          }
+        }
+      }
+    },
+    "/metrics": {
+      "get": {
+        "tags": [
+          "Observability"
+        ],
+        "summary": "Prometheus metrics",
+        "description": "Standard Prometheus exposition format.",
+        "responses": {
+          "200": {
+            "description": "text/plain metrics"
+          }
+        }
+      }
+    },
+    "/openapi.json": {
+      "get": {
+        "tags": [
+          "Dashboard"
+        ],
+        "summary": "OpenAPI document",
+        "description": "Machine-readable API description (this document).",
+        "responses": {
+          "200": {
+            "description": "OpenAPI 3 JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/dashboard/meta": {
+      "get": {
+        "tags": [
+          "Dashboard"
+        ],
+        "summary": "Dashboard hints (unauthenticated)",
+        "responses": {
+          "200": {
+            "description": "JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "router_inbound_key_required": {
+                      "type": "boolean",
+                      "description": "True when `router.api_key_env` is set"
+                    },
+                    "admin_api_key_required": {
+                      "type": "boolean",
+                      "description": "True when `router.admin_api_key_env` is set"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/models": {
+      "get": {
+        "tags": [
+          "Models"
+        ],
+        "summary": "List logical models",
+        "description": "Union of **`models`** and **`embedding_models`** from YAML. Each row includes **`capabilities`** declared in config (or resolved from **`capabilities_profile`**). Use **`?capability=`** to require models that include all listed capabilities (repeat param or comma-separated).",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filter by substring of model id (case-insensitive)"
+          },
+          {
+            "name": "capability",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Repeat or comma-separated: `chat`, `realtime`, `image`, `video`, `audio`, `ocr`, `embedding` — model must have all listed capabilities"
+          }
+        ],
+        "security": [
+          {
+            "RouterAPIKey": []
+          },
+          {}
+        ],
+        "responses": {
+          "200": {
+            "description": "OpenAI-style model list with router extensions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelsListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      },
+      "head": {
+        "tags": [
+          "Models"
+        ],
+        "summary": "Probe models endpoint",
+        "description": "Returns 200 with empty body when authorized; for clients that only send HEAD.",
+        "security": [
+          {
+            "RouterAPIKey": []
+          },
+          {}
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/v1/chat/completions": {
+      "post": {
+        "tags": [
+          "OpenAI-compatible"
+        ],
+        "summary": "Chat completions (OpenAI-compatible)",
+        "description": "Body matches OpenAI Chat Completions API. Responses may be JSON or SSE stream.",
+        "security": [
+          {
+            "RouterAPIKey": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "X-Route-Affinity",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional stickiness hint for routing (see router docs)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "OpenAI `/v1/chat/completions` request"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Completion JSON or `text/event-stream`"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/responses": {
+      "post": {
+        "tags": [
+          "OpenAI-compatible"
+        ],
+        "summary": "Responses API (OpenAI passthrough)",
+        "description": "Transparent proxy to the upstream OpenAI Responses API (`POST …/v1/responses`). Only models routed to `kind: openai` are supported. Request/response bodies follow the vendor; may be JSON or streamed events.",
+        "security": [
+          {
+            "RouterAPIKey": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "X-Route-Affinity",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional stickiness hint for routing (see router docs)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "OpenAI `/v1/responses` request"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Responses JSON or streamed events"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/images": {
+      "post": {
+        "tags": [
+          "Images",
+          "OpenAI-compatible"
+        ],
+        "summary": "Images generations (OpenAI-shaped passthrough)",
+        "description": "Proxies **`POST /images`** on the router to upstream **`POST /v1/images/generations`** (OpenAI Images API request/response shapes). Supported upstream **`kind`** values are **`openai`** and **`xai`** (`ForwardImagesGenerations`). The logical **`model`** in JSON must exist in YAML; it is rewritten to the account **`upstream_model`** before forwarding.\n\n**Gemini / Vertex native image models** (Flash Image, etc.) advertise **`gemini_native`** and **`generateContent`**; call **`POST /v1beta/models/{logicalModel}:generateContent`** instead of **`POST /images`**.\n\nThe router parses the same optional routing knobs as **`POST /v1/responses`** from the JSON object: **`sort`** (when **`model`** is **`auto`**), **`stream`**, **`allow_fallbacks`**, **`fallback_timeout`**. Vendor schemas may reject unknown keys; omit these when the upstream validates strictly.",
+        "security": [
+          {
+            "RouterAPIKey": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "X-Route-Affinity",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional stickiness hint for routing (see router docs)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/OpenAIImagesGenerationsRouterBody"
+                  },
+                  {
+                    "type": "object",
+                    "description": "Upstream OpenAI Images **`generations`** fields ( **`prompt`**, **`n`**, **`size`**, **`quality`**, **`response_format`**, **`user`**, model-specific extras, …). Vendor-specific; see upstream docs.",
+                    "additionalProperties": true
+                  }
+                ]
+              },
+              "examples": {
+                "dall-e-style": {
+                  "summary": "Typical generations body",
+                  "value": {
+                    "model": "dall-e-3",
+                    "prompt": "A simple red circle on a white background.",
+                    "n": 1,
+                    "size": "1024x1024"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OpenAI Images **`generations`** response (typically JSON **`{ object, created, data: [{ url?, b64_json?, … }] }`**; vendor may vary)"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/images/generations": {
+      "post": {
+        "tags": [
+          "OpenAI-compatible"
+        ],
+        "summary": "Images generations (canonical OpenAI path)",
+        "description": "Canonical inbound path for **`/v1/images/generations`**; same handler as **`POST /images`**. Transparent proxy upstream to **`…/v1/images/generations`**.",
+        "security": [
+          {
+            "RouterAPIKey": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "X-Route-Affinity",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional stickiness hint for routing (see router docs)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "OpenAI `/v1/images/generations` request (logical `model` id is rewritten upstream)"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OpenAI images generations response (JSON)"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/images/edits": {
+      "post": {
+        "tags": [
+          "OpenAI-compatible"
+        ],
+        "summary": "Images edits — legacy multipart path",
+        "description": "Alias of **`POST /v1/images/edits`**. Proxies **`multipart/form-data`** upstream. Routing: **`model`** form field or **`?model=<logical>`**.",
+        "security": [
+          {
+            "RouterAPIKey": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "model",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Route-Affinity",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "description": "OpenAI **`/v1/images/edits`** multipart body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Images edits JSON"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/images/edits": {
+      "post": {
+        "tags": [
+          "OpenAI-compatible"
+        ],
+        "summary": "Images edits (canonical multipart path)",
+        "description": "Same handler as **`POST /images/edits`**. Upstream **`…/v1/images/edits`**.",
+        "security": [
+          {
+            "RouterAPIKey": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "model",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Route-Affinity",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "description": "OpenAI **`POST /v1/images/edits`** multipart"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Images edits JSON"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/videos": {
+      "post": {
+        "tags": [
+          "OpenAI-compatible"
+        ],
+        "summary": "Create video generation job (OpenAI-shaped, Vertex Veo)",
+        "description": "Starts Vertex **`predictLongRunning`** for logical **`model`** ids routed to **`vertexai-native`** with **`video`** capability. Accepts **`application/json`** or **`multipart/form-data`** (**`prompt`**, **`model`**, optional **`size`**, **`seconds`** mapped to Veo **4**/**6**/**8**). Returns an OpenAI **`video`** object (**`queued`**); poll **`GET /v1/videos/{video_id}`**, then **`GET /v1/videos/{video_id}/content`**. Echo **`X-Route-Affinity`** from **`POST`** on **`GET`** when polling.",
+        "security": [
+          {
+            "RouterAPIKey": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "X-Route-Affinity",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional stickiness hint for routing (see router docs)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "OpenAI-shaped fields (`model`, `prompt`, optional `size`, `seconds`; optional `negative_prompt` forwarded to Vertex)"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "description": "Same fields as OpenAI multipart (`prompt`, `model`, `size`, `seconds`)"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Video job (**object**: video, **status**: queued)"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "502": {
+            "description": "Upstream Vertex error"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/videos/{video_id}": {
+      "get": {
+        "tags": [
+          "OpenAI-compatible"
+        ],
+        "summary": "Retrieve video job status",
+        "description": "Polls Vertex **`fetchPredictOperation`** via opaque **`video_id`**. Forward **`X-Route-Affinity`** when returned by **`POST /v1/videos`**.",
+        "security": [
+          {
+            "RouterAPIKey": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "video_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Route-Affinity",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OpenAI-shaped **video** (**queued**, **in_progress**, **completed**, **failed**)"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "502": {
+            "description": "Upstream Vertex error"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/videos/{video_id}/content": {
+      "get": {
+        "tags": [
+          "OpenAI-compatible"
+        ],
+        "summary": "Download completed video (MP4)",
+        "description": "Requires **`completed`** status; resolves **`bytesBase64Encoded`** or **`uri`**/**`gcsUri`** from Vertex **`response`**.",
+        "security": [
+          {
+            "RouterAPIKey": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "video_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Route-Affinity",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`video/mp4` bytes"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "409": {
+            "description": "Job not completed yet"
+          },
+          "502": {
+            "description": "Upstream Vertex error or missing payload"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/native/ltx/{operation}": {
+      "post": {
+        "tags": [
+          "LTX native"
+        ],
+        "summary": "Lightricks LTX native video generation (passthrough)",
+        "description": "Transparent **`POST`** proxy to the LTX upstream **`/{operation}`** under the provider **`base_url`** (default **`https://api.ltx.video/v1`**). **`operation`**: **`text-to-video`**, **`image-to-video`**, **`audio-to-video`**, **`extend`**, **`retake`**. JSON body must include logical **`model`** when multiple LTX-backed models exist; when **`ltx-2-fast`** is defined in YAML it is injected if **`model`** is omitted. The router rewrites **`model`** to **`upstream_model`** / per-account overrides. **Remaining fields are vendor-validated** (e.g. **`text-to-video`** requires **`prompt`**, **`model`**, **`duration`**, **`resolution`** per Lightricks). See **`docs/ltx-native-api.md`** in this repo and https://docs.ltx.video/openapi.json . Success is often **`application/octet-stream`** (MP4). Use a generous **`defaults.upstream_timeout`** (single long-running request).",
+        "security": [
+          {
+            "RouterAPIKey": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "operation",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "text-to-video",
+                "image-to-video",
+                "audio-to-video",
+                "extend",
+                "retake"
+              ]
+            }
+          },
+          {
+            "name": "X-Route-Affinity",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional stickiness hint for routing (see router docs)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "LTX vendor JSON per Lightricks docs; logical `model` is rewritten upstream."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Vendor response: binary MP4 (`application/octet-stream`) or JSON (e.g. errors)"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/audio/speech": {
+      "post": {
+        "tags": [
+          "OpenAI-compatible"
+        ],
+        "summary": "Audio speech / TTS (OpenAI passthrough)",
+        "description": "Adapts one OpenAI-shaped body to each vendor's TTS API. `kind: openai`: forwards to upstream OpenAI speech (`POST …/v1/audio/speech`). `kind: inworld`: adapts to Inworld `POST …/tts/v1/voice`, or `POST …/tts/v1/voice:stream` when `stream: true` (upstream Basic auth). `kind: xai`: `POST …/tts`, or bidirectional WebSocket `wss://…/tts` when `stream: true`. `kind: elevenlabs`: `POST …/v1/text-to-speech/{voice_id}` (upstream `xi-api-key`). `kind: fish`: `POST …/v1/tts` (synthesis model in the `model:` header). `kind: volcengine` / `kind: volcengine-ark`: Volcengine (Doubao) v3 unidirectional TTS (`POST …/api/v3/tts/unidirectional`; Ark uses `…/api/v3/plan/tts/unidirectional`). `upstream_model` becomes `X-Api-Resource-Id`, which selects both the model generation and the billing tier; a voice belongs to exactly one generation, so pairing a 1.0 voice with `seed-tts-2.0` returns **403**. The upstream answers 200 and then streams newline-delimited JSON frames; the adapter decodes the base64 audio slices, skips timestamp/subtitle frames, and maps in-band error codes onto HTTP status (concurrency throttling → **429** so the circuit breaker trips, voice auth → **403**, text limit → **400**). Streaming is supported for `mp3` / `opus`; `pcm` and `wav` cannot be concatenated mid-stream and return **400** with `stream: true` (`wav` is fetched as PCM and wrapped in a single RIFF header on the buffered path). See docs/volcengine-tts-adapter.md. Response is audio bytes (e.g. `audio/mpeg`) or JSON errors.",
+        "security": [
+          {
+            "RouterAPIKey": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "X-Route-Affinity",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional stickiness hint for routing (see router docs)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "OpenAI `/v1/audio/speech` request (the logical `model` id is rewritten to `upstream_model` before dispatch). Vendor fields beyond those listed pass through unchanged. Per-model synthesis defaults come from YAML `speech_params` / `speech_params_profile`; the fields below always override them.",
+                "required": [
+                  "model",
+                  "input"
+                ],
+                "properties": {
+                  "model": {
+                    "type": "string",
+                    "description": "Logical model id from YAML `models`."
+                  },
+                  "input": {
+                    "type": "string",
+                    "description": "Text to synthesize."
+                  },
+                  "voice": {
+                    "type": "string",
+                    "description": "Vendor voice id. Required for every adapter except plain `kind: openai` passthrough. Enumerate via `GET /v1/audio/voices?model=<logical>` — but that catalog is discovery metadata, not an allowlist: any voice id is forwarded to the vendor, so newly released voices work without a config change. An unauthorized or unknown voice is rejected upstream."
+                  },
+                  "response_format": {
+                    "type": "string",
+                    "enum": [
+                      "mp3",
+                      "opus",
+                      "aac",
+                      "wav",
+                      "pcm",
+                      "flac"
+                    ],
+                    "description": "Container/codec, mapped per vendor. Volcengine supports mp3, opus, pcm and wav."
+                  },
+                  "speed": {
+                    "type": "number",
+                    "description": "Playback rate multiplier. Volcengine tops out at 2.0 and bottoms at 0.5; values beyond that clamp."
+                  },
+                  "stream": {
+                    "type": "boolean",
+                    "description": "Stream audio bytes as they are produced."
+                  },
+                  "instructions": {
+                    "type": "string",
+                    "description": "Free-form delivery prompt (OpenAI gpt-4o-mini-tts). Volcengine maps it to `additions.context_texts[0]` (TTS 2.0; not billed as characters). Richer than `emotion`, but results vary between runs."
+                  },
+                  "emotion": {
+                    "type": "string",
+                    "description": "Router extension: discrete, reproducible emotion (e.g. `angry`, `happy`). Volcengine maps it to `audio_params.emotion`. Not validated by the router — the supported set differs per voice, so an unsupported value returns 403. Adapters whose vendor has no equivalent ignore it."
+                  },
+                  "emotion_scale": {
+                    "type": "number",
+                    "description": "Router extension: emotion intensity, clamped to [1, 5] (Volcengine default 4). Only meaningful alongside `emotion`."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Audio bytes (e.g. `audio/mpeg`, `audio/ogg`, `audio/wav`)."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Upstream rejected the voice for this model (e.g. a Volcengine voice whose generation does not match `X-Api-Resource-Id`)."
+          },
+          "429": {
+            "description": "Upstream concurrency/rate limit. The router trips the account's circuit breaker and tries the next routed account before surfacing this."
+          },
+          "502": {
+            "description": "Upstream returned an error frame or a malformed response."
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/audio/voices": {
+      "get": {
+        "tags": [
+          "OpenAI-compatible"
+        ],
+        "summary": "List TTS voices for a logical model",
+        "description": "Returns an OpenAI-shaped voice list for **`models[<model>]`**.\n\n- **Static catalog:** Inline **`speech_voices`** ids or **`speech_voices_profile`** resolved from **`speech_voice_profiles`**. Optional per-voice **`group`** (e.g. Doubao `base` / `icl` / `multilingual`) partitions large vendor tables for UI filters.\n- **Dynamic Inworld:** When the model declares a single **`speech_voices`** row with **`adapter: inworld`** (optional repeated **`languages`** for upstream query params), the router calls Inworld **`GET …/voices/v1/voices`** with **Basic** auth using the **first** routed provider account whose effective kind is **`inworld`**, and maps **`voiceId` / `displayName` / `description`** into **`id` / `name` / `description`**.\n\nSame inbound auth as **`GET /v1/models`** when **`router.api_key_env`** is set. Query **`model`** is required (logical id). Optional **`group`** filters static rows to that partition. Unknown logical ids return **404**. Static models with no resolved voice list return **`data: []`**. Upstream list-voices failures return **502**; a misconfigured adapter with no **`inworld`** route returns **500**.",
+        "security": [
+          {
+            "RouterAPIKey": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "model",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Logical model id (must exist under **`models`** in YAML)"
+          },
+          {
+            "name": "group",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional catalog partition filter (YAML `speech_voices[].group`, e.g. `base`, `icl`, `multilingual`). Case-insensitive exact match."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Voice list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpeechVoicesListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "description": "Adapter misconfiguration (e.g. **`adapter: inworld`** with no **`inworld`** provider on the model’s routing)"
+          },
+          "502": {
+            "description": "Upstream Inworld list-voices call failed"
+          }
+        }
+      }
+    },
+    "/v1/audio/transcriptions": {
+      "post": {
+        "tags": [
+          "OpenAI-compatible"
+        ],
+        "summary": "Audio transcriptions / STT (OpenAI passthrough)",
+        "description": "`kind: openai`: multipart passthrough to upstream OpenAI transcriptions. `kind: inworld`: adapts multipart to Inworld `POST …/stt/v1/transcribe` and maps the transcript to OpenAI-shaped JSON (`{\"text\":…}`) or plain text when `response_format=text`. Expects multipart/form-data (`model`, `file`, optional fields).",
+        "security": [
+          {
+            "RouterAPIKey": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "X-Route-Affinity",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional stickiness hint for routing (see router docs)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "description": "OpenAI `/v1/audio/transcriptions` multipart body (logical `model` id is rewritten upstream)"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Transcription JSON or plain text per upstream"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/ocr": {
+      "post": {
+        "tags": [
+          "OCR"
+        ],
+        "summary": "Document / image OCR (Mistral Document AI)",
+        "description": "Transparent proxy to Azure Mistral Document AI OCR. Logical **`model`** must have **`ocr`** capability and route to a configured OpenAI-kind provider whose **`base_url`** targets the Azure Mistral OCR endpoint. Body is vendor JSON: **`model`** plus **`document`** (`type: image_url` with **`image_url`**, or `type: document_url` with **`document_url`** — typically a `data:` URL or https URL for image/PDF). Response is upstream JSON (pages with markdown text).",
+        "security": [
+          {
+            "RouterAPIKey": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "X-Route-Affinity",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional stickiness hint for routing (see router docs)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "model",
+                  "document"
+                ],
+                "properties": {
+                  "model": {
+                    "type": "string",
+                    "description": "Logical model id with ocr capability (e.g. mistral-ocr-4-0)"
+                  },
+                  "document": {
+                    "type": "object",
+                    "description": "Mistral OCR document payload (image_url or document_url)"
+                  },
+                  "allow_fallbacks": {
+                    "type": "boolean",
+                    "description": "Optional router hint; when false, do not walk account/model fallbacks"
+                  }
+                }
+              },
+              "example": {
+                "model": "mistral-ocr-4-0",
+                "document": {
+                  "type": "image_url",
+                  "image_url": "data:image/png;base64,..."
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Upstream OCR JSON (e.g. pages[].markdown)"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/messages": {
+      "post": {
+        "tags": [
+          "Anthropic-compatible"
+        ],
+        "summary": "Messages (Anthropic-compatible)",
+        "description": "Body and headers follow Anthropic Messages API (e.g. `anthropic-version`). Responses may be JSON or SSE.",
+        "security": [
+          {
+            "RouterAPIKey": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "X-Route-Affinity",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "Anthropic `/v1/messages` request"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Message JSON or streamed events"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/embeddings": {
+      "post": {
+        "tags": [
+          "Embeddings"
+        ],
+        "summary": "Embeddings (OpenAI-compatible)",
+        "security": [
+          {
+            "RouterAPIKey": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "X-Route-Affinity",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "OpenAI `/v1/embeddings` request"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OpenAI embeddings response shape"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1beta/models/{modelRef}": {
+      "post": {
+        "tags": [
+          "Gemini native"
+        ],
+        "summary": "Gemini native REST (generateContent, stream, LRO)",
+        "description": "`modelRef` is a single path segment: `{logicalModel}:{action}` where `action` is one of `generateContent`, `streamGenerateContent` (optional query `alt=sse`), `predictLongRunning`, `fetchPredictOperation`. Request/response bodies follow Google Gemini API.\n\n**Image generation:** logical models with **`image`** capability and **`gemini_native`** (Flash Image previews, etc.) use **`generateContent`** (or streaming variant) with a Gemini REST body (**e.g. `generationConfig.responseModalities`** including **`IMAGE`** per [Gemini image generation](https://ai.google.dev/gemini-api/docs/image-generation)). That path is distinct from **`POST /images`** (OpenAI **`generations`** only).",
+        "security": [
+          {
+            "RouterAPIKey": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "modelRef",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "gemini-2.0-flash:generateContent"
+            }
+          },
+          {
+            "name": "alt",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "sse"
+              ]
+            },
+            "description": "For `streamGenerateContent`, use `alt=sse` for SSE framing"
+          },
+          {
+            "name": "X-Route-Affinity",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "Gemini REST body for the chosen action"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Gemini JSON or stream"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/realtime": {
+      "get": {
+        "tags": [
+          "Realtime"
+        ],
+        "summary": "WebSocket: OpenAI Realtime or Vertex Live proxy",
+        "description": "Upgrade to WebSocket. Query: required `model` (logical id). Subprotocol `realtime` for OpenAI-style providers; Vertex Live typically uses no subprotocol. Auth: same as HTTP when key is required; browsers may use `?api_key=`.",
+        "security": [
+          {
+            "RouterAPIKey": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "model",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "api_key",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Same value as router inbound key when browsers cannot set Authorization"
+          },
+          {
+            "name": "X-Route-Affinity",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "101": {
+            "description": "Switching Protocols"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/admin/overview": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Admin overview",
+        "description": "**Only if** `router.admin_api_key_env` is configured; otherwise this path returns 404. Uses the admin key (Bearer / x-api-key), not the inbound client key.",
+        "security": [
+          {
+            "AdminAPIKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON with model ids and version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "auth": {
+                      "type": "string",
+                      "example": "admin"
+                    },
+                    "health": {
+                      "type": "string"
+                    },
+                    "models": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Admin API not enabled"
+          }
+        }
+      }
+    },
+    "/v1/admin/usage/meta": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Usage tracking meta",
+        "description": "Returns whether usage tracking is enabled and data time bounds. Requires admin key and `usage_tracking.enabled`.",
+        "security": [
+          {
+            "AdminAPIKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Usage meta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "row_count": {
+                      "type": "integer"
+                    },
+                    "earliest": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "latest": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Admin API not enabled"
+          },
+          "503": {
+            "description": "Database unavailable"
+          }
+        }
+      }
+    },
+    "/v1/admin/usage/summary": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Usage summary and breakdown",
+        "description": "Aggregated counts, success rate, latency percentiles (queue_wait, ttfb, decode, total), and dimensional breakdown. Query: `from`, `to` (RFC3339 or `now-24h`), `modality` (lm|tts|image|video, default lm), `group_by` (provider_id|logical_model|upstream_model|endpoint|provider_kind), optional `endpoint` filter scoped to modality.",
+        "security": [
+          {
+            "AdminAPIKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Start time (default now-24h)"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "End time (default now)"
+          },
+          {
+            "name": "modality",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "lm",
+                "tts",
+                "image",
+                "video"
+              ],
+              "default": "lm"
+            },
+            "description": "Usage modality tab filter (default lm)"
+          },
+          {
+            "name": "group_by",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "provider_id"
+            }
+          },
+          {
+            "name": "endpoint",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "chat",
+                "responses",
+                "messages",
+                "audio_speech",
+                "images",
+                "images_edits",
+                "videos"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Usage summary JSON"
+          },
+          "400": {
+            "description": "Invalid query parameters"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Admin API not enabled"
+          },
+          "503": {
+            "description": "Usage tracking disabled or DB error"
+          }
+        }
+      }
+    },
+    "/v1/admin/usage/timeseries": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Usage time series",
+        "description": "Request and unit counts over time buckets (`bucket=1h` or `1d`, auto-selected when omitted). Supports `modality` filter (default lm).",
+        "security": [
+          {
+            "AdminAPIKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "bucket",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1h",
+                "1d",
+                "hour",
+                "day"
+              ]
+            }
+          },
+          {
+            "name": "endpoint",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Time series points"
+          },
+          "400": {
+            "description": "Invalid query parameters"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "503": {
+            "description": "Usage tracking disabled or DB error"
+          }
+        }
+      }
+    },
+    "/v1/admin/routing": {
+      "get": {
+        "tags": ["Admin"],
+        "summary": "Candidate-list routing pins",
+        "description": "Lists logical models whose YAML `routing.strategy` is `pin`. Pins are **in-process only**: a restart returns each model to its YAML default (first account). Requires admin API key. Replica count is 1, so the pin is visible to every request.",
+        "security": [{"AdminAPIKey": []}],
+        "responses": {
+          "200": {"description": "Routing snapshot"},
+          "401": {"$ref": "#/components/responses/Unauthorized"}
+        }
+      }
+    },
+    "/v1/admin/routing/{model}": {
+      "put": {
+        "tags": ["Admin"],
+        "summary": "Pin a model to one candidate account",
+        "description": "Ephemeral override. `{model}` may contain slashes (e.g. a Gemini id). Body: `{ \"provider\": \"<yaml provider id>\", \"kind\": \"<optional account kind>\" }`.",
+        "security": [{"AdminAPIKey": []}],
+        "parameters": [
+          {
+            "name": "model",
+            "in": "path",
+            "required": true,
+            "schema": {"type": "string"}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["provider"],
+                "properties": {
+                  "provider": {"type": "string"},
+                  "kind": {"type": "string"}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {"description": "Updated routing row"},
+          "400": {"description": "Provider is not a candidate"},
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "404": {"description": "Unknown model"}
+        }
+      },
+      "delete": {
+        "tags": ["Admin"],
+        "summary": "Clear an ephemeral routing pin",
+        "description": "Drops the in-memory pin so YAML strategy (or `pin` first account) applies again.",
+        "security": [{"AdminAPIKey": []}],
+        "parameters": [
+          {
+            "name": "model",
+            "in": "path",
+            "required": true,
+            "schema": {"type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {"description": "Pin cleared"},
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "404": {"description": "Unknown model"}
+        }
+      }
+    },
+    "/v1/admin/quotas": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Live quota windows",
+        "description": "Current state of every rate-limit window, keyed by `quota_key`, with the routing rows sharing it. Served from the sampler's in-memory snapshot, so it works without a database. Requires `observability.quota_sampling.enabled`.\n\nWindow values include usage reported by peer instances, since that is what admission enforces; `local_*` and `peer_*` split them by who spent it. `effective_max_*` is the ceiling actually enforced (the configured limit reduced by the cross-instance headroom and stale clamp), while `*_utilization` stays measured against the configured limit so it does not jump when the clamp moves.",
+        "security": [
+          {
+            "AdminAPIKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "quota_key",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "description": "`local` (default) reports this instance's view. `fleet` adds `by_instance`, attributing each window to the instances that spent it (this instance plus every reporting peer).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "local",
+                "fleet"
+              ],
+              "default": "local"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Quota snapshot"
+          },
+          "400": {
+            "description": "Invalid scope"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "503": {
+            "description": "Quota sampling disabled"
+          }
+        }
+      }
+    },
+    "/v1/admin/quotas/meta": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Quota history availability",
+        "description": "Whether quota samples are persisted and the time bounds of the stored rows.",
+        "security": [
+          {
+            "AdminAPIKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sampling status and row bounds"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "503": {
+            "description": "DB error"
+          }
+        }
+      }
+    },
+    "/v1/admin/quotas/timeseries": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Quota history",
+        "description": "Bucketed history of window usage, limits, queueing and throttle counters from the sampler's Postgres table. Counters are cumulative; difference consecutive buckets for a rate. Each point also carries `local_*_in_window_avg` and `peer_*_in_window_avg`, so a chart can stack this instance's traffic under the rest of the fleet's. Rows written before the cross-instance exchange existed report the whole window as local. Pass `instance_id` to read one instance's rows; instances sharing a quota record near-identical window values.",
+        "security": [
+          {
+            "AdminAPIKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "quota_key",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "instance_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "bucket",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1m",
+                "1h",
+                "1d",
+                "minute",
+                "hour",
+                "day"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Time series points"
+          },
+          "400": {
+            "description": "Invalid query parameters"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "503": {
+            "description": "Quota sampling disabled or DB error"
+          }
+        }
+      }
+    },
+    "/v1/admin/peers": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Cross-instance usage exchange",
+        "description": "State of the peer usage exchange: which instances are reporting, when each was last heard from, and `limit_scale` — the fraction of each configured limit admission currently enforces (standing headroom, tightened while a peer is silent). Answers with `enabled: false` when no peer is configured.",
+        "security": [
+          {
+            "AdminAPIKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Fleet status"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/v1/admin/alerts": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Built-in alerts",
+        "description": "What the fixed rule catalog currently has firing, plus recent transitions and the catalog itself. Evaluation runs in-process over the quota sampler's snapshot and the peer exchange state, so there is no external rules engine; transitions are also written to the structured log as `quota.alert_firing` / `quota.alert_resolved`. Answers with `enabled: false` when quota sampling (and so evaluation) is off. `history_available` is false when no database is configured, in which case `history` is empty.\n\nGauge rules debounce their start (the condition must hold for the rule's `for_seconds`) and resolve as soon as the value returns. Counter rules fire on the first movement and use `for_seconds` as the quiet period before resolving.",
+        "security": [
+          {
+            "AdminAPIKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "description": "History range start; RFC3339 or relative (`now-24h`).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "rule_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "subject",
+            "in": "query",
+            "description": "The quota key, peer id or instance id the rule fired for.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "instance_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 100,
+              "maximum": 1000
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Firing alerts, recent transitions and the rule catalog"
+          },
+          "400": {
+            "description": "Invalid range or limit"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/v1/peer/usage": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Exchange quota usage with a peer instance",
+        "description": "Router-to-router, not for clients. The caller posts its usage deltas since its last successful exchange; the response carries this instance's deltas back, so one round trip synchronises both directions and an instance that cannot dial out stays in sync as long as someone dials it. Authenticated with `X-Peer-Key` (this instance's `cluster.peer_key_env`), never the client or admin key. Registered only when at least one peer is enabled.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PeerUsageExchange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "This instance's deltas, same shape as the request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeerUsageExchange"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body"
+          },
+          "401": {
+            "description": "Missing or wrong X-Peer-Key"
+          },
+          "403": {
+            "description": "instance_id is not an enabled peer of this instance"
+          },
+          "404": {
+            "description": "No peer is configured, so no exchange is served"
+          }
+        }
+      }
+    },
+    "/v1/admin/usage/video-tasks": {
+      "get": {
+        "tags": ["Admin"],
+        "summary": "MiniMax H3 video task lifecycle",
+        "description": "Tracked local MiniMax H3 tasks. Query: from, to, model or logical_model, provider or provider_id, status, mode, account_id, limit (max 200), offset. Durations are milliseconds.",
+        "security": [{"AdminAPIKey": []}],
+        "responses": {
+          "200": {"description": "Page of llm_video_tasks rows"},
+          "503": {"description": "Video task tracking disabled"}
+        }
+      }
+    },
+    "/v1/admin/usage/video-tasks/summary": {
+      "get": {
+        "tags": ["Admin"],
+        "summary": "MiniMax H3 video task duration summary",
+        "description": "Counts plus avg/p50/p95/max for queue_wait_ms, run_ms, e2e_ms, and gpu_exec_ms. group_by is model, mode, resolution, or quality. open_count and oldest_queue_wait_ms are the live backlog and ignore the time window.",
+        "security": [{"AdminAPIKey": []}],
+        "responses": {
+          "200": {"description": "Duration summary"},
+          "400": {"description": "Bad filter"},
+          "503": {"description": "Video task tracking disabled"}
+        }
+      }
+    },
+    "/v1/admin/usage/records": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Usage records (paginated)",
+        "description": "Recent usage records without `raw_response_body`. Query: `modality` (default lm), `limit` (max 200, default 50), `offset`.",
+        "security": [
+          {
+            "AdminAPIKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 50
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 0
+            }
+          },
+          {
+            "name": "endpoint",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "provider_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated records"
+          },
+          "400": {
+            "description": "Invalid query parameters"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "503": {
+            "description": "Usage tracking disabled or DB error"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Delete usage records",
+        "description": "Delete records matching filters. Requires explicit `from`/`to`/`provider_id`/`endpoint`/`logical_model`/`modality`, or `all=true` to delete entire table (optionally scoped by provider/endpoint/modality). Returns `{deleted: N}`.",
+        "security": [
+          {
+            "AdminAPIKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "endpoint",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "provider_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "logical_model",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "all",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "When true, ignore time bounds (delete all matching optional filters)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deletion result with deleted count"
+          },
+          "400": {
+            "description": "No scope specified"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "503": {
+            "description": "Usage tracking disabled or DB error"
+          }
+        }
+      }
+    },
+    "/v1/admin/usage/export": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Export usage records as CSV",
+        "description": "Stream all matching records as CSV (no pagination). Query: same as records (`from`, `to`, `provider_id`, `endpoint`, `all=true` for unbounded).",
+        "security": [
+          {
+            "AdminAPIKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "endpoint",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "provider_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "logical_model",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "all",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "CSV file download"
+          },
+          "400": {
+            "description": "Invalid query parameters"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "503": {
+            "description": "Usage tracking disabled or DB error"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "RouterAPIKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Router inbound key from `router.api_key_env` when set. Alternatively send `x-api-key`, or `?api_key=` on WebSocket."
+      },
+      "AdminAPIKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Admin key from `router.admin_api_key_env` (when admin routes are enabled)"
+      }
+    },
+    "schemas": {
+      "OpenAIImagesGenerationsRouterBody": {
+        "type": "object",
+        "required": [
+          "model"
+        ],
+        "description": "OpenAI **`/v1/images/generations`** request with optional hysp routing fields (`ParseImagesBody`; same JSON shape read as Responses for these keys). **`model`** is the logical YAML id.",
+        "properties": {
+          "model": {
+            "type": "string",
+            "description": "Logical model id (**`auto`** resolves via **`sort`** like chat). Rewritten to provider **`upstream_model`** on the wire."
+          },
+          "sort": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Preference order when **`model`** is **`auto`**"
+          },
+          "stream": {
+            "type": "boolean",
+            "description": "When true, streaming wrap may apply after a successful upstream response (router/engine behavior)."
+          },
+          "allow_fallbacks": {
+            "type": "boolean",
+            "description": "Honor YAML fallback pool for this request (when set)."
+          },
+          "fallback_timeout": {
+            "type": "string",
+            "description": "Per-request first-byte timeout for streaming wrap, e.g. **`800ms`**"
+          }
+        },
+        "additionalProperties": true
+      },
+      "SpeechVoicesListResponse": {
+        "type": "object",
+        "properties": {
+          "object": {
+            "type": "string",
+            "example": "list"
+          },
+          "model": {
+            "type": "string",
+            "description": "Logical model id from the query string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "object": {
+                  "type": "string",
+                  "example": "audio.voice"
+                },
+                "id": {
+                  "type": "string",
+                  "description": "Voice id for POST /v1/audio/speech `voice`"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "group": {
+                  "type": "string",
+                  "description": "Optional catalog partition within one profile (e.g. Doubao `base` / `icl` / `multilingual`). Discovery only — synthesis ignores it."
+                }
+              }
+            }
+          }
+        }
+      },
+      "ModelsListResponse": {
+        "type": "object",
+        "properties": {
+          "object": {
+            "type": "string",
+            "example": "list"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "object": {
+                  "type": "string"
+                },
+                "owned_by": {
+                  "type": "string"
+                },
+                "capabilities": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "input_modalities": {
+                  "type": "array",
+                  "description": "Accepted chat request input modalities for catalog consumers (text, image, audio, video). Chat message input only — not TTS/STT/Veo capabilities.",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "text",
+                      "image",
+                      "audio",
+                      "video"
+                    ]
+                  }
+                },
+                "accounts": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "inbound_client_apis": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "description": "e.g. openai_chat, openai_responses, openai_images, openai_videos, openai_audio_transcriptions, openai_audio_speech, gemini_native, ltx_native, anthropic_messages, openai_realtime"
+                      },
+                      "label": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "PeerUsageExchange": {
+        "type": "object",
+        "required": [
+          "instance_id"
+        ],
+        "properties": {
+          "instance_id": {
+            "type": "string",
+            "description": "The sender's cluster.instance_id. The receiver files the deltas under it and refuses ids it has no enabled peer entry for."
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "quotas": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "quota_key"
+              ],
+              "properties": {
+                "quota_key": {
+                  "type": "string"
+                },
+                "rpm": {
+                  "type": "integer",
+                  "format": "int64",
+                  "description": "Requests since the sender's last successful exchange with this peer. Never a window total: entries age out on the receiver's own clock."
+                },
+                "tpm": {
+                  "type": "integer",
+                  "format": "int64",
+                  "description": "Tokens over the same interval. May be negative when a token estimate was corrected downward by the real usage."
+                }
+              }
+            }
+          }
+        }
+      },
+      "ErrorBody": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "message": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Bad request",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorBody"
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Unauthorized",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorBody"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Unknown logical model",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorBody"
+            }
+          }
+        }
+      },
+      "ServiceUnavailable": {
+        "description": "Capacity exhausted / upstream routing failure",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorBody"
+            }
+          }
+        }
+      }
+    }
+  }
+}

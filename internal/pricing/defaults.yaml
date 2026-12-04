@@ -1,0 +1,101 @@
+# Bootstrap defaults only — not a billing source of truth.
+# Prices are USD per 1M tokens. Null fields mean not billed / unknown.
+# Seeded rates use effective_from = 1970-01-01 (epoch) so the first version
+# covers all historical usage until a newer version is saved.
+currency: USD
+unit: per_1m_tokens
+collections:
+  - id: azure-openai-global
+    display_name: Azure OpenAI (Global Standard)
+    rates:
+      - upstream_model: gpt-5.4-mini
+        input_uncached: 0.75
+        input_cached: 0.075
+        output_uncached: 4.50
+        output_cached: null
+      - upstream_model: gpt-5.4
+        input_uncached: 2.50
+        input_cached: 0.25
+        output_uncached: 15.00
+      - upstream_model: gpt-5.5
+        input_uncached: 5.00
+        input_cached: 0.50
+        output_uncached: 30.00
+      - upstream_model: gpt-5.6-sol
+        input_uncached: 5.00
+        input_cached: 0.50
+        output_uncached: 30.00
+      - upstream_model: gpt-5.6-terra
+        input_uncached: 2.50
+        input_cached: 0.25
+        output_uncached: 15.00
+      - upstream_model: gpt-5.6-luna
+        input_uncached: 1.00
+        input_cached: 0.10
+        output_uncached: 6.00
+      - upstream_model: gpt-6-astra
+        input_uncached: 10.00
+        input_cached: 1.00
+        output_uncached: 50.00
+      - upstream_model: gpt-6-sol
+        input_uncached: 2.00
+        input_cached: 0.20
+        output_uncached: 10.00
+      - upstream_model: gpt-6-sol-1
+        input_uncached: 2.00
+        input_cached: 0.20
+        output_uncached: 10.00
+      - upstream_model: gpt-6-luna
+        input_uncached: 0.10
+        input_cached: 0.01
+        output_uncached: 0.50
+      - upstream_model: gpt-6-luna-1
+        input_uncached: 0.10
+        input_cached: 0.01
+        output_uncached: 0.50
+      # Azure GPT-Image Global Standard, USD per 1M tokens (Foundry, 2026-11).
+      # Text output is not billed. input_* is text; image_* is image tokens.
+      - upstream_model: gpt-image-2
+        input_uncached: 5.00
+        input_cached: 1.25
+        output_uncached: null
+        image_input_uncached: 8.00
+        image_input_cached: 2.00
+        image_output: 30.00
+      - upstream_model: gpt-image-2.5-sunburst
+        input_uncached: 5.00
+        input_cached: 1.25
+        output_uncached: null
+        image_input_uncached: 8.00
+        image_input_cached: 2.00
+        image_output: 30.00
+      - upstream_model: gpt-image-2.5-flare
+        input_uncached: 5.00
+        input_cached: 1.25
+        output_uncached: null
+        image_input_uncached: 8.00
+        image_input_cached: 2.00
+        image_output: 30.00
+  - id: anthropic
+    display_name: Anthropic Claude API
+    rates:
+      - upstream_model: claude-haiku-4-5
+        input_uncached: 1.00
+        input_cached: 0.10
+        output_uncached: 5.00
+      - upstream_model: claude-sonnet-5
+        input_uncached: 2.00
+        input_cached: 0.20
+        output_uncached: 10.00
+      - upstream_model: claude-opus-4-8
+        input_uncached: 5.00
+        input_cached: 0.50
+        output_uncached: 25.00
+
+bindings:
+  - provider_id: azure-openai-a
+    collection_id: azure-openai-global
+  - provider_id: azure-openai-example-eastus2
+    collection_id: azure-openai-global
+  - provider_id: anthropic
+    collection_id: anthropic

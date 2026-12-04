@@ -1,0 +1,1717 @@
+# Voice catalog included by config.yaml via speech_voice_profiles_files.
+# Shape: a bare `<profile id>: [voices…]` map — no speech_voice_profiles: wrapper.
+#
+# 豆包语音合成模型 2.0 完整音色清单 (resource id: seed-tts-2.0)。
+# 来源: https://www.volcengine.com/docs/6561/1257544 (在线音色列表 · 2.0 三张表)
+# 共 443 个: 基础 93 · ICL 角色 199 · 多语种 151。
+# 每条音色带 group: base | icl | multilingual，供 GET /v1/audio/voices
+# （及可选 ?group=）按厂商表分区筛选，避免三表混在同一下拉里。
+#
+# 2.0 音色只能配 seed-tts-2.0；用 1.0 音色 (_moon_bigtts / _mars_bigtts /
+# BV*_streaming) 会返回 403。本清单是 GET /v1/audio/voices?model=… 的展示目录，
+# 不代表账号已开通 —— 未开通的音色调用时上游返回 45000000 (适配器映射为 403)。
+# 火山有 ListSpeakers / ListBigModelTTSTimbres 查询接口，但走账号级 AK/SK 签名
+# (与合成用的 X-Api-Key 不同体系)，故此处用静态清单，见 docs/volcengine-tts-adapter.md。
+doubao_seed_tts_2_0:
+  # --- 基础音色 (通用/角色扮演/视频配音/客服/教育/有声阅读) ---
+  - id: zh_female_vv_uranus_bigtts
+    group: base
+    name: Vivi 2.0
+    description: 语种：中文/日文/印尼/墨西哥西语；方言：additions.explicit_dialect = sichuan / shaanxi / dongbei
+  - id: zh_female_xiaohe_uranus_bigtts
+    group: base
+    name: 小何 2.0
+  - id: zh_male_m191_uranus_bigtts
+    group: base
+    name: 云舟 2.0
+  - id: zh_male_taocheng_uranus_bigtts
+    group: base
+    name: 小天 2.0
+  - id: zh_male_liufei_uranus_bigtts
+    group: base
+    name: 刘飞 2.0
+  - id: zh_female_sophie_uranus_bigtts
+    group: base
+    name: 魅力苏菲 2.0
+  - id: zh_female_qingxinnvsheng_uranus_bigtts
+    group: base
+    name: 清新女声 2.0
+  - id: zh_female_cancan_uranus_bigtts
+    group: base
+    name: 知性灿灿 2.0
+    description: 角色扮演
+  - id: zh_female_sajiaoxuemei_uranus_bigtts
+    group: base
+    name: 撒娇学妹 2.0
+    description: 角色扮演
+  - id: zh_female_tianmeixiaoyuan_uranus_bigtts
+    group: base
+    name: 甜美小源 2.0
+  - id: zh_female_tianmeitaozi_uranus_bigtts
+    group: base
+    name: 甜美桃子 2.0
+  - id: zh_female_shuangkuaisisi_uranus_bigtts
+    group: base
+    name: 爽快思思 2.0
+  - id: zh_female_peiqi_uranus_bigtts
+    group: base
+    name: 佩奇猪 2.0
+    description: 视频配音
+  - id: zh_female_linjianvhai_uranus_bigtts
+    group: base
+    name: 邻家女孩 2.0
+  - id: zh_male_shaonianzixin_uranus_bigtts
+    group: base
+    name: 少年梓辛 2.0
+  - id: zh_male_sunwukong_uranus_bigtts
+    group: base
+    name: 猴哥 2.0
+    description: 视频配音
+  - id: zh_female_yingyujiaoxue_uranus_bigtts
+    group: base
+    name: Tina老师 2.0
+    description: 教育场景；中文 + 英式英语
+  - id: zh_female_kefunvsheng_uranus_bigtts
+    group: base
+    name: 暖阳女声 2.0
+    description: 客服场景
+  - id: zh_female_xiaoxue_uranus_bigtts
+    group: base
+    name: 儿童绘本 2.0
+    description: 有声阅读
+  - id: zh_male_dayi_uranus_bigtts
+    group: base
+    name: 大壹 2.0
+    description: 视频配音
+  - id: zh_female_mizai_uranus_bigtts
+    group: base
+    name: 黑猫侦探社咪仔 2.0
+    description: 视频配音
+  - id: zh_female_jitangnv_uranus_bigtts
+    group: base
+    name: 鸡汤女 2.0
+    description: 视频配音
+  - id: zh_female_meilinvyou_uranus_bigtts
+    group: base
+    name: 魅力女友 2.0
+  - id: zh_female_liuchangnv_uranus_bigtts
+    group: base
+    name: 流畅女声 2.0
+    description: 视频配音
+  - id: zh_male_ruyayichen_uranus_bigtts
+    group: base
+    name: 儒雅逸辰 2.0
+    description: 视频配音
+  - id: zh_female_wenroumama_uranus_bigtts
+    group: base
+    name: 温柔妈妈 2.0
+  - id: zh_male_jieshuoxiaoming_uranus_bigtts
+    group: base
+    name: 解说小明 2.0
+  - id: zh_female_tvbnv_uranus_bigtts
+    group: base
+    name: TVB女声 2.0
+  - id: zh_male_yizhipiannan_uranus_bigtts
+    group: base
+    name: 译制片男 2.0
+  - id: zh_female_qiaopinv_uranus_bigtts
+    group: base
+    name: 俏皮女声 2.0
+  - id: zh_female_zhishuaiyingzi_uranus_bigtts
+    group: base
+    name: 直率英子 2.0
+    description: 角色扮演
+  - id: zh_male_linjiananhai_uranus_bigtts
+    group: base
+    name: 邻家男孩 2.0
+  - id: zh_male_silang_uranus_bigtts
+    group: base
+    name: 四郎 2.0
+    description: 角色扮演
+  - id: zh_male_ruyaqingnian_uranus_bigtts
+    group: base
+    name: 儒雅青年 2.0
+  - id: zh_male_qingcang_uranus_bigtts
+    group: base
+    name: 擎苍 2.0
+    description: 角色扮演
+  - id: zh_male_xionger_uranus_bigtts
+    group: base
+    name: 熊二 2.0
+    description: 角色扮演
+  - id: zh_female_yingtaowanzi_uranus_bigtts
+    group: base
+    name: 樱桃丸子 2.0
+    description: 角色扮演
+  - id: zh_male_wennuanahu_uranus_bigtts
+    group: base
+    name: 温暖阿虎 2.0
+  - id: zh_male_naiqimengwa_uranus_bigtts
+    group: base
+    name: 奶气萌娃 2.0
+  - id: zh_female_popo_uranus_bigtts
+    group: base
+    name: 婆婆 2.0
+  - id: zh_female_gaolengyujie_uranus_bigtts
+    group: base
+    name: 高冷御姐 2.0
+  - id: zh_male_aojiaobazong_uranus_bigtts
+    group: base
+    name: 傲娇霸总 2.0
+  - id: zh_male_lanyinmianbao_uranus_bigtts
+    group: base
+    name: 懒音绵宝 2.0
+    description: 角色扮演
+  - id: zh_male_fanjuanqingnian_uranus_bigtts
+    group: base
+    name: 反卷青年 2.0
+  - id: zh_female_wenroushunv_uranus_bigtts
+    group: base
+    name: 温柔淑女 2.0
+  - id: zh_female_gufengshaoyu_uranus_bigtts
+    group: base
+    name: 古风少御 2.0
+    description: 角色扮演
+  - id: zh_male_huolixiaoge_uranus_bigtts
+    group: base
+    name: 活力小哥 2.0
+  - id: zh_male_baqiqingshu_uranus_bigtts
+    group: base
+    name: 霸气青叔 2.0
+    description: 有声阅读
+  - id: zh_male_xuanyijieshuo_uranus_bigtts
+    group: base
+    name: 悬疑解说 2.0
+    description: 有声阅读
+  - id: zh_female_mengyatou_uranus_bigtts
+    group: base
+    name: 萌丫头 2.0
+  - id: zh_female_tiexinnvsheng_uranus_bigtts
+    group: base
+    name: 贴心女声 2.0
+  - id: zh_female_jitangmei_uranus_bigtts
+    group: base
+    name: 鸡汤妹妹 2.0
+  - id: zh_male_cixingjieshuonan_uranus_bigtts
+    group: base
+    name: 磁性解说男声 2.0
+  - id: zh_male_liangsangmengzai_uranus_bigtts
+    group: base
+    name: 亮嗓萌仔 2.0
+  - id: zh_female_kailangjiejie_uranus_bigtts
+    group: base
+    name: 开朗姐姐 2.0
+  - id: zh_male_gaolengchenwen_uranus_bigtts
+    group: base
+    name: 高冷沉稳 2.0
+  - id: zh_male_shenyeboke_uranus_bigtts
+    group: base
+    name: 深夜播客 2.0
+  - id: zh_male_lubanqihao_uranus_bigtts
+    group: base
+    name: 鲁班七号 2.0
+    description: 角色扮演
+  - id: zh_female_jiaochuannv_uranus_bigtts
+    group: base
+    name: 娇喘女声 2.0
+  - id: zh_female_linxiao_uranus_bigtts
+    group: base
+    name: 林潇 2.0
+    description: 角色扮演
+  - id: zh_female_lingling_uranus_bigtts
+    group: base
+    name: 玲玲姐姐 2.0
+    description: 角色扮演
+  - id: zh_female_chunribu_uranus_bigtts
+    group: base
+    name: 春日部姐姐 2.0
+    description: 角色扮演
+  - id: zh_male_tangseng_uranus_bigtts
+    group: base
+    name: 唐僧 2.0
+    description: 角色扮演
+  - id: zh_male_zhuangzhou_uranus_bigtts
+    group: base
+    name: 庄周 2.0
+    description: 角色扮演
+  - id: zh_male_kailangdidi_uranus_bigtts
+    group: base
+    name: 开朗弟弟 2.0
+  - id: zh_male_zhubajie_uranus_bigtts
+    group: base
+    name: 猪八戒 2.0
+    description: 角色扮演
+  - id: zh_female_ganmaodianyin_uranus_bigtts
+    group: base
+    name: 感冒电音姐姐 2.0
+    description: 角色扮演
+  - id: zh_female_chanmeinv_uranus_bigtts
+    group: base
+    name: 谄媚女声 2.0
+  - id: zh_female_nvleishen_uranus_bigtts
+    group: base
+    name: 女雷神 2.0
+    description: 角色扮演
+  - id: zh_female_qinqienv_uranus_bigtts
+    group: base
+    name: 亲切女声 2.0
+  - id: zh_male_kuailexiaodong_uranus_bigtts
+    group: base
+    name: 快乐小东 2.0
+  - id: zh_male_kailangxuezhang_uranus_bigtts
+    group: base
+    name: 开朗学长 2.0
+  - id: zh_male_youyoujunzi_uranus_bigtts
+    group: base
+    name: 悠悠君子 2.0
+  - id: zh_female_wenjingmaomao_uranus_bigtts
+    group: base
+    name: 文静毛毛 2.0
+  - id: zh_female_zhixingnv_uranus_bigtts
+    group: base
+    name: 知性女声 2.0
+  - id: zh_male_qingshuangnanda_uranus_bigtts
+    group: base
+    name: 清爽男大 2.0
+  - id: zh_male_yuanboxiaoshu_uranus_bigtts
+    group: base
+    name: 渊博小叔 2.0
+  - id: zh_male_yangguangqingnian_uranus_bigtts
+    group: base
+    name: 阳光青年 2.0
+  - id: zh_female_qingchezizi_uranus_bigtts
+    group: base
+    name: 清澈梓梓 2.0
+  - id: zh_female_tianmeiyueyue_uranus_bigtts
+    group: base
+    name: 甜美悦悦 2.0
+  - id: zh_female_xinlingjitang_uranus_bigtts
+    group: base
+    name: 心灵鸡汤 2.0
+  - id: zh_male_wenrouxiaoge_uranus_bigtts
+    group: base
+    name: 温柔小哥 2.0
+  - id: zh_female_roumeinvyou_uranus_bigtts
+    group: base
+    name: 柔美女友 2.0
+  - id: zh_male_dongfanghaoran_uranus_bigtts
+    group: base
+    name: 东方浩然 2.0
+  - id: zh_female_wenrouxiaoya_uranus_bigtts
+    group: base
+    name: 温柔小雅 2.0
+  - id: zh_male_tiancaitongsheng_uranus_bigtts
+    group: base
+    name: 天才童声 2.0
+  - id: zh_female_wuzetian_uranus_bigtts
+    group: base
+    name: 武则天 2.0
+    description: 角色扮演
+  - id: zh_female_gujie_uranus_bigtts
+    group: base
+    name: 顾姐 2.0
+    description: 角色扮演
+  - id: zh_male_guanggaojieshuo_uranus_bigtts
+    group: base
+    name: 广告解说 2.0
+  - id: zh_female_shaoergushi_uranus_bigtts
+    group: base
+    name: 少儿故事 2.0
+    description: 有声阅读
+  - id: en_male_tim_uranus_bigtts
+    group: base
+    name: Tim 2.0
+    description: 美式英语
+  - id: en_female_dacey_uranus_bigtts
+    group: base
+    name: Dacey 2.0
+    description: 美式英语
+  - id: en_female_stokie_uranus_bigtts
+    group: base
+    name: Stokie 2.0
+    description: 美式英语
+  # --- ICL 角色音色 (角色扮演与客服场景，voice_type 形如 ICL_uranus_*_tob) ---
+  - id: ICL_uranus_en_female_charlie_tob
+    group: icl
+    name: Charlie 2.0
+    description: 美式英语
+  - id: ICL_uranus_en_male_ethan_tob
+    group: icl
+    name: Ethan 2.0
+    description: 澳洲英语
+  - id: ICL_uranus_en_male_alastor_tob
+    group: icl
+    name: Alastor 2.0
+    description: 英式英语
+  - id: ICL_uranus_en_male_chucky_tob
+    group: icl
+    name: Chucky 2.0
+    description: 美式英语
+  - id: ICL_uranus_en_male_noah_tob
+    group: icl
+    name: Noah 2.0
+    description: 美式英语
+  - id: ICL_uranus_en_male_jigsaw_tob
+    group: icl
+    name: Jigsaw 2.0
+    description: 美式英语
+  - id: ICL_uranus_en_male_clown_man_tob
+    group: icl
+    name: Clown Man 2.0
+    description: 美式英语
+  - id: ICL_uranus_en_male_cartoon_chef_tob
+    group: icl
+    name: Cartoon Chef 2.0
+    description: 美式英语
+  - id: ICL_uranus_en_male_frosty_man_tob
+    group: icl
+    name: Frosty Man 2.0
+    description: 美式英语
+  - id: ICL_uranus_en_male_the_grinch_tob
+    group: icl
+    name: The Grinch 2.0
+    description: 美式英语
+  - id: ICL_uranus_en_male_kevin_mccallister_tob
+    group: icl
+    name: Kevin McCallister 2.0
+    description: 美式英语
+  - id: ICL_uranus_en_male_michael_tob
+    group: icl
+    name: Michael 2.0
+    description: 美式英语
+  - id: ICL_uranus_en_male_big_boogie_tob
+    group: icl
+    name: Big Boogie 2.0
+    description: 美式英语
+  - id: ICL_uranus_en_male_xavier_tob
+    group: icl
+    name: Xavier 2.0
+    description: 美式英语
+  - id: ICL_uranus_en_male_zayne_tob
+    group: icl
+    name: Zayne 2.0
+    description: 美式英语
+  - id: ICL_uranus_zh_female_kefuwanjun_tob
+    group: icl
+    name: 客服婉君 2.0
+    description: 客服场景
+  - id: ICL_uranus_zh_female_aojiaonvyou_tob
+    group: icl
+    name: 傲娇女友 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_female_aomanjiaosheng_tob
+    group: icl
+    name: 傲慢娇声 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_female_xiemeinvwang_tob
+    group: icl
+    name: 邪魅女王 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_female_bingjiaojiejie_tob
+    group: icl
+    name: 病娇姐姐 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_female_bingjiaomengmei_tob
+    group: icl
+    name: 病娇萌妹 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_female_bingruoshaonv_tob
+    group: icl
+    name: 病弱少女 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_female_chengshuwenrou_tob
+    group: icl
+    name: 成熟温柔 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_female_chengshujiejie_tob
+    group: icl
+    name: 成熟姐姐 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_female_chunzhenshaonv_tob
+    group: icl
+    name: 纯真少女 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_female_chunchenvsheng_tob
+    group: icl
+    name: 纯澈女生 2.0
+  - id: ICL_uranus_zh_female_wumeikeren_tob
+    group: icl
+    name: 妩媚可人 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_female_guaiqiaokeer_tob
+    group: icl
+    name: 乖巧可儿 2.0
+    description: 客服场景
+  - id: ICL_uranus_zh_female_heainainai_tob
+    group: icl
+    name: 和蔼奶奶 2.0
+    description: 视频配音
+  - id: ICL_uranus_zh_female_huopodiaoman_tob
+    group: icl
+    name: 活泼刁蛮 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_female_huoponvhai_tob
+    group: icl
+    name: 活泼女孩 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_female_jiaohannvwang_tob
+    group: icl
+    name: 娇憨女王 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_female_jiaoruoluoli_tob
+    group: icl
+    name: 娇弱萝莉 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_female_jiaxiaozi_tob
+    group: icl
+    name: 假小子 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_female_jinglingxiangdao_tob
+    group: icl
+    name: 精灵向导 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_female_kailangtingting_tob
+    group: icl
+    name: 开朗婷婷 2.0
+    description: 客服场景
+  - id: ICL_uranus_zh_female_kaixinxiaohong_tob
+    group: icl
+    name: 开心小鸿 2.0
+    description: 客服场景
+  - id: ICL_uranus_zh_female_keainvsheng_tob
+    group: icl
+    name: 可爱女生 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_female_lingdongxinxin_tob
+    group: icl
+    name: 灵动欣欣 2.0
+    description: 客服场景
+  - id: ICL_uranus_zh_female_linjuayi_tob
+    group: icl
+    name: 邻居阿姨 2.0
+    description: 视频配音
+  - id: ICL_uranus_zh_female_tianmeijiaoqiao_tob
+    group: icl
+    name: 甜美娇俏 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_female_qinglenggaoya_tob
+    group: icl
+    name: 清冷高雅 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_female_lixingyuanzi_tob
+    group: icl
+    name: 理性圆子 2.0
+    description: 客服场景
+  - id: ICL_uranus_zh_female_xingganmeihuo_tob
+    group: icl
+    name: 性感魅惑 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_female_nuanxinqianqian_tob
+    group: icl
+    name: 暖心茜茜 2.0
+    description: 客服场景
+  - id: ICL_uranus_zh_female_nuanxinxuejie_tob
+    group: icl
+    name: 暖心学姐 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_female_qingtianmeimei_tob
+    group: icl
+    name: 清甜莓莓 2.0
+    description: 客服场景
+  - id: ICL_uranus_zh_female_qingtiantaotao_tob
+    group: icl
+    name: 清甜桃桃 2.0
+    description: 客服场景
+  - id: ICL_uranus_zh_female_qingxixiaoxue_tob
+    group: icl
+    name: 清晰小雪 2.0
+    description: 客服场景
+  - id: ICL_uranus_zh_female_qingxinshaonv_tob
+    group: icl
+    name: 倾心少女 2.0
+    description: 视频配音
+  - id: ICL_uranus_zh_female_rouguhunshi_tob
+    group: icl
+    name: 柔骨魂师 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_female_ruanmengtangtang_tob
+    group: icl
+    name: 软萌糖糖 2.0
+    description: 客服场景
+  - id: ICL_uranus_zh_female_ruanmengtuanzi_tob
+    group: icl
+    name: 软萌团子 2.0
+    description: 客服场景
+  - id: ICL_uranus_zh_female_tianmeihuopo_tob
+    group: icl
+    name: 甜美活泼 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_female_tianmeixiaoju_tob
+    group: icl
+    name: 甜美小橘 2.0
+    description: 客服场景
+  - id: ICL_uranus_zh_female_tianmeixiaoyu_tob
+    group: icl
+    name: 甜美小雨 2.0
+    description: 客服场景
+  - id: ICL_uranus_zh_female_tiaopigongzhu_tob
+    group: icl
+    name: 调皮公主 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_female_tiexinnvyou_tob
+    group: icl
+    name: 贴心女友 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_female_wenrounvshen_tob
+    group: icl
+    name: 温柔女神 2.0
+  - id: ICL_uranus_zh_female_wenrouwenya_tob
+    group: icl
+    name: 温柔文雅 2.0
+  - id: ICL_uranus_zh_female_zhixinjiejie_tob
+    group: icl
+    name: 知心姐姐 2.0
+  - id: ICL_uranus_zh_female_wumeiyujie_tob
+    group: icl
+    name: 妩媚御姐 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_female_yuanqitianmei_tob
+    group: icl
+    name: 元气甜妹 2.0
+  - id: ICL_uranus_zh_female_xiemeiyujie_tob
+    group: icl
+    name: 邪魅御姐 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_female_xingganyujie_tob
+    group: icl
+    name: 性感御姐 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_female_xiuliqianqian_tob
+    group: icl
+    name: 秀丽倩倩 2.0
+    description: 客服场景
+  - id: ICL_uranus_zh_female_tiexinguimi_tob
+    group: icl
+    name: 贴心闺蜜 2.0
+  - id: ICL_uranus_zh_female_tiexinmeimei_tob
+    group: icl
+    name: 贴心妹妹 2.0
+  - id: ICL_uranus_zh_female_wenroubaiyueguang_tob
+    group: icl
+    name: 温柔白月光 2.0
+  - id: ICL_uranus_zh_female_chuliannvyou_tob
+    group: icl
+    name: 初恋女友 2.0
+  - id: ICL_uranus_zh_female_zhixingwenwan_tob
+    group: icl
+    name: 知性温婉 2.0
+  - id: ICL_uranus_zh_male_aoqilingren_tob
+    group: icl
+    name: 傲气凌人 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_anrenqinzhu_tob
+    group: icl
+    name: 黯刃秦主 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_aojiaogongzi_tob
+    group: icl
+    name: 傲娇公子 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_aojiaojingying_tob
+    group: icl
+    name: 傲娇精英 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_aomanqingnian_tob
+    group: icl
+    name: 傲慢青年 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_aomanshaoye_tob
+    group: icl
+    name: 傲慢少爷 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_zhenbiandiyu_tob
+    group: icl
+    name: 枕边低语 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_badaoshaoye_tob
+    group: icl
+    name: 霸道少爷 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_badaozongcai_tob
+    group: icl
+    name: 霸道总裁 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_bingjiaobailian_tob
+    group: icl
+    name: 病娇白莲 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_bingjiaodidi_tob
+    group: icl
+    name: 病娇弟弟 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_bingjiaogege_tob
+    group: icl
+    name: 病娇哥哥 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_bingjiaonanyou_tob
+    group: icl
+    name: 病娇男友 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_bingjiaoshaonian_tob
+    group: icl
+    name: 病娇少年 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_bingruogongzi_tob
+    group: icl
+    name: 病弱公子 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_bingruoshaonian_tob
+    group: icl
+    name: 病弱少年 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_bujiqingnian_tob
+    group: icl
+    name: 不羁青年 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_chunhoudiyin_tob
+    group: icl
+    name: 醇厚低音 2.0
+    description: 视频配音
+  - id: ICL_uranus_zh_male_paoxiaoxiaoge_tob
+    group: icl
+    name: 咆哮小哥 2.0
+    description: 视频配音
+  - id: ICL_uranus_zh_male_yangyang_tob
+    group: icl
+    name: 炀炀 2.0
+  - id: ICL_uranus_zh_male_chanruoshaoye_tob
+    group: icl
+    name: 孱弱少爷 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_chengshuzongcai_tob
+    group: icl
+    name: 成熟总裁 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_chenwenmingzai_tob
+    group: icl
+    name: 沉稳明仔 2.0
+    description: 客服场景
+  - id: ICL_uranus_zh_male_qingyisugan_tob
+    group: icl
+    name: 清逸苏感 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_chunzhenxuedi_tob
+    group: icl
+    name: 纯真学弟 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_cixingnansang_tob
+    group: icl
+    name: 磁性男嗓 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_cujingnansheng_tob
+    group: icl
+    name: 醋精男生 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_cujingnanyou_tob
+    group: icl
+    name: 醋精男友 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_diyinchenyu_tob
+    group: icl
+    name: 低音沉郁 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_fengfashaonian_tob
+    group: icl
+    name: 风发少年 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_ruyagongzi_tob
+    group: icl
+    name: 儒雅公子 2.0
+    description: 有声阅读
+  - id: ICL_uranus_zh_male_fuheigongzi_tob
+    group: icl
+    name: 腹黑公子 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_ganjingshaonian_tob
+    group: icl
+    name: 干净少年 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_gaolengzongcai_tob
+    group: icl
+    name: 高冷总裁 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_guaogongzi_tob
+    group: icl
+    name: 孤傲公子 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_gugaogongzi_tob
+    group: icl
+    name: 孤高公子 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_guiyishenmi_tob
+    group: icl
+    name: 诡异神秘 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_guzhibingjiao_tob
+    group: icl
+    name: 固执病娇 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_hanhoudunshi_tob
+    group: icl
+    name: 憨厚敦实 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_huoliqingnian_tob
+    group: icl
+    name: 活力青年 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_huoponanyou_tob
+    group: icl
+    name: 活泼男友 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_huoposhuanglang_tob
+    group: icl
+    name: 活泼爽朗 2.0
+  - id: ICL_uranus_zh_male_huzishushu_tob
+    group: icl
+    name: 胡子叔叔 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_jijiazhineng_tob
+    group: icl
+    name: 机甲智能 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_jingyingqingnian_tob
+    group: icl
+    name: 精英青年 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_junyigongzi_tob
+    group: icl
+    name: 俊逸公子 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_kailangqingkuai_tob
+    group: icl
+    name: 开朗轻快 2.0
+  - id: ICL_uranus_zh_male_kailangqingnian_tob
+    group: icl
+    name: 开朗青年 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_lanyincaohunshi_tob
+    group: icl
+    name: 蓝银草魂师 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_lengaozongcai_tob
+    group: icl
+    name: 冷傲总裁 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_lengdanshuli_tob
+    group: icl
+    name: 冷淡疏离 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_lengjungaozhi_tob
+    group: icl
+    name: 冷峻高智 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_lengjunshangsi_tob
+    group: icl
+    name: 冷峻上司 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_lengkugege_tob
+    group: icl
+    name: 冷酷哥哥 2.0
+  - id: ICL_uranus_zh_male_lenglianxiongzhang_tob
+    group: icl
+    name: 冷脸兄长 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_lenglianxueba_tob
+    group: icl
+    name: 冷脸学霸 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_lengmonanyou_tob
+    group: icl
+    name: 冷漠男友 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_lengmoxiongzhang_tob
+    group: icl
+    name: 冷漠兄长 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_lingyunqingnian_tob
+    group: icl
+    name: 凌云青年 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_qinglengjingui_tob
+    group: icl
+    name: 清冷矜贵 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_lvchaxiaoge_tob
+    group: icl
+    name: 绿茶小哥 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_mengdongqingnian_tob
+    group: icl
+    name: 懵懂青年 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_menyoupingxiaoge_tob
+    group: icl
+    name: 闷油瓶小哥 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_xiaozhangxiaoge_tob
+    group: icl
+    name: 嚣张小哥 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_nianrennanyou_tob
+    group: icl
+    name: 粘人男友 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_neiliancaijun_tob
+    group: icl
+    name: 内敛才俊 2.0
+    description: 有声阅读
+  - id: ICL_uranus_zh_male_nuanxintitie_tob
+    group: icl
+    name: 暖心体贴 2.0
+  - id: ICL_uranus_zh_male_pianpiangongzi_tob
+    group: icl
+    name: 翩翩公子 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_chenwenyouya_tob
+    group: icl
+    name: 沉稳优雅 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_qingsexiaosheng_tob
+    group: icl
+    name: 青涩小生 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_qingseqingnian_tob
+    group: icl
+    name: 青涩青年 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_qingshuangshaonian_tob
+    group: icl
+    name: 清爽少年 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_qingxinbobo_tob
+    group: icl
+    name: 清新波波 2.0
+    description: 客服场景
+  - id: ICL_uranus_zh_male_qinqieqingnian_tob
+    group: icl
+    name: 亲切青年 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_qinqiexiaozhuo_tob
+    group: icl
+    name: 亲切小卓 2.0
+    description: 客服场景
+  - id: ICL_uranus_zh_male_qinglangwenrun_tob
+    group: icl
+    name: 清朗温润 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_rexueshaonian_tob
+    group: icl
+    name: 热血少年 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_ruyacaijun_tob
+    group: icl
+    name: 儒雅才俊 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_ruyajunzi_tob
+    group: icl
+    name: 儒雅君子 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_ruyazongcai_tob
+    group: icl
+    name: 儒雅总裁 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_sajiaonansheng_tob
+    group: icl
+    name: 撒娇男生 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_sajiaonanyou_tob
+    group: icl
+    name: 撒娇男友 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_sajiaonianren_tob
+    group: icl
+    name: 撒娇粘人 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_satuoqingnian_tob
+    group: icl
+    name: 洒脱青年 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_shaonianjiangjun_tob
+    group: icl
+    name: 少年将军 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_shenchenzongcai_tob
+    group: icl
+    name: 深沉总裁 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_jilingxiaohuo_tob
+    group: icl
+    name: 机灵小伙 2.0
+  - id: ICL_uranus_zh_male_shenmifashi_tob
+    group: icl
+    name: 神秘法师 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_shuaizhenxiaohuo_tob
+    group: icl
+    name: 率真小伙 2.0
+  - id: ICL_uranus_zh_male_shuanglangxiaoyang_tob
+    group: icl
+    name: 爽朗小阳 2.0
+    description: 客服场景
+  - id: ICL_uranus_zh_male_dichenqianquan_tob
+    group: icl
+    name: 低沉缱绻 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_siwenqingnian_tob
+    group: icl
+    name: 斯文青年 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_tianxinanyou_tob
+    group: icl
+    name: 甜系男友 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_tiexinnanyou_tob
+    group: icl
+    name: 贴心男友 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_wenrounantongzhuo_tob
+    group: icl
+    name: 温柔男同桌 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_wenrounanyou_tob
+    group: icl
+    name: 温柔男友 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_wenrouxuezhang_tob
+    group: icl
+    name: 温柔学长 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_wenrunxuezhe_tob
+    group: icl
+    name: 温润学者 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_wenshunshaonian_tob
+    group: icl
+    name: 温顺少年 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_guayanxiaoge_tob
+    group: icl
+    name: 寡言小哥 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_xiaohouye_tob
+    group: icl
+    name: 小侯爷 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_naiqixiaosheng_tob
+    group: icl
+    name: 奶气小生 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_xiaosasuixing_tob
+    group: icl
+    name: 潇洒随性 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_wenrouneilian_tob
+    group: icl
+    name: 温柔内敛 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_xuebanantongzhuo_tob
+    group: icl
+    name: 学霸男同桌 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_xuebatongzhuo_tob
+    group: icl
+    name: 学霸同桌 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_yangguangyangyang_tob
+    group: icl
+    name: 阳光洋洋 2.0
+    description: 客服场景
+  - id: ICL_uranus_zh_male_wennuanshaonian_tob
+    group: icl
+    name: 温暖少年 2.0
+    description: 有声阅读
+  - id: ICL_uranus_zh_male_yiqishaonian_tob
+    group: icl
+    name: 意气少年 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_younidashu_tob
+    group: icl
+    name: 油腻大叔 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_youmodaye_tob
+    group: icl
+    name: 幽默大爷 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_youmoshushu_tob
+    group: icl
+    name: 幽默叔叔 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_youroubangzhu_tob
+    group: icl
+    name: 优柔帮主 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_yourougongzi_tob
+    group: icl
+    name: 优柔公子 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_yuanqishaonian_tob
+    group: icl
+    name: 元气少年 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_zhangjianjunzi_tob
+    group: icl
+    name: 仗剑君子 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_zhangjianxiake_tob
+    group: icl
+    name: 仗剑侠客 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_zhengzhiqingnian_tob
+    group: icl
+    name: 正直青年 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_zhishuaiqingnian_tob
+    group: icl
+    name: 直率青年 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_zhongerqingnian_tob
+    group: icl
+    name: 中二青年 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_zifuqingnian_tob
+    group: icl
+    name: 自负青年 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_zixinqingnian_tob
+    group: icl
+    name: 自信青年 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_tiancaitongzhuo_tob
+    group: icl
+    name: 天才同桌 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_male_qingxinmumu_tob
+    group: icl
+    name: 清新沐沐 2.0
+    description: 客服场景
+  - id: ICL_uranus_zh_female_wenwanshanshan_tob
+    group: icl
+    name: 温婉珊珊 2.0
+    description: 客服场景
+  - id: ICL_uranus_zh_female_reqingaina_tob
+    group: icl
+    name: 热情艾娜 2.0
+    description: 客服场景
+  - id: ICL_uranus_zh_male_shuanglangshaonian_tob
+    group: icl
+    name: 爽朗少年 2.0
+    description: 角色扮演
+  - id: ICL_uranus_zh_female_qingyingduoduo_tob
+    group: icl
+    name: 轻盈朵朵 2.0
+    description: 客服场景
+  # --- 多语种音色 (阿拉伯/德/英/西/法/印尼/日/韩/马来/墨西哥西/巴葡/俄/泰/菲/越/意) ---
+  - id: ar_female_dina_uranus_bigtts
+    group: multilingual
+    name: Dina
+    description: 阿拉伯语
+  - id: ar_female_fatma_uranus_bigtts
+    group: multilingual
+    name: Fatma
+    description: 阿拉伯语
+  - id: ar_male_youssef_uranus_bigtts
+    group: multilingual
+    name: Youssef
+    description: 阿拉伯语
+  - id: de_female_bv081_uranus_bigtts
+    group: multilingual
+    name: Stella
+    description: 德语
+  - id: de_male_sven_uranus_bigtts
+    group: multilingual
+    name: Sven
+    description: 德语；仅单向流（本适配器即单向流，可正常使用）
+  - id: en_male_adam-imitation_uranus_bigtts
+    group: multilingual
+    name: Rowan
+    description: 美式英语
+  - id: en_male_alberto_uranus_bigtts
+    group: multilingual
+    name: Alberto
+    description: 美式英语
+  - id: en_male_alex_uranus_bigtts
+    group: multilingual
+    name: Alex
+    description: 美式英语
+  - id: en_female_allison_uranus_bigtts
+    group: multilingual
+    name: Allison
+    description: 美式英语
+  - id: en_female_authoritative-british_uranus_bigtts
+    group: multilingual
+    name: Charlotte
+    description: 美式英语
+  - id: en_female_authoritative-informative_uranus_bigtts
+    group: multilingual
+    name: Margaret
+    description: 美式英语
+  - id: en_male_bill-jones_uranus_bigtts
+    group: multilingual
+    name: Jones
+    description: 美式英语
+  - id: en_male_bill_jones_corey_uranus_bigtts
+    group: multilingual
+    name: Bill
+    description: 美式英语；仅单向流（本适配器即单向流，可正常使用）
+  - id: en_male_brad_pitt_p1_uranus_bigtts
+    group: multilingual
+    name: Brad_Pitt
+    description: 美式英语
+  - id: en_female_brittney_uranus_bigtts
+    group: multilingual
+    name: Brittney
+    description: 美式英语
+  - id: en_female_brittney_pimintel_uranus_bigtts
+    group: multilingual
+    name: Zoe
+    description: 美式英语；仅单向流（本适配器即单向流，可正常使用）
+  - id: en_male_bruce_uranus_bigtts
+    group: multilingual
+    name: Adrian
+    description: 美式英语
+  - id: en_male_chandler_p1_uranus_bigtts
+    group: multilingual
+    name: Leo
+    description: 美式英语
+  - id: en_male_cowboy-bob_uranus_bigtts
+    group: multilingual
+    name: Bob
+    description: 美式英语
+  - id: en_male_cowboy_john_b_uranus_bigtts
+    group: multilingual
+    name: John
+    description: 美式英语；仅单向流（本适配器即单向流，可正常使用）
+  - id: en_male_david_uranus_bigtts
+    group: multilingual
+    name: David
+    description: 美式英语
+  - id: en_male_deep-voice_uranus_bigtts
+    group: multilingual
+    name: Orion
+    description: 美式英语
+  - id: en_male_diyuwenrounan_uranus_bigtts
+    group: multilingual
+    name: Julian
+    description: 美式英语
+  - id: en_male_evil-guy-oxley_uranus_bigtts
+    group: multilingual
+    name: Harrison
+    description: 美式英语
+  - id: en_male_excited-male-voice_uranus_bigtts
+    group: multilingual
+    name: Jasper
+    description: 美式英语
+  - id: en_male_father-christmas_uranus_bigtts
+    group: multilingual
+    name: Alfred
+    description: 美式英语
+  - id: en_female_female_tutor_ms-jenny_uranus_bigtts
+    group: multilingual
+    name: Holly
+    description: 美式英语
+  - id: en_male_fernando-martinez_uranus_bigtts
+    group: multilingual
+    name: Felix
+    description: 美式英语
+  - id: en_male_godfather_uranus_bigtts
+    group: multilingual
+    name: Godfather
+    description: 美式英语
+  - id: en_male_gollum_uranus_bigtts
+    group: multilingual
+    name: Gollum
+    description: 美式英语
+  - id: en_male_hades_uranus_bigtts
+    group: multilingual
+    name: Beau
+    description: 美式英语
+  - id: en_female_hayley_uranus_bigtts
+    group: multilingual
+    name: Hayley
+    description: 美式英语
+  - id: en_male_jamie_uranus_bigtts
+    group: multilingual
+    name: Jamie
+    description: 美式英语
+  - id: en_female_jane_uranus_bigtts
+    group: multilingual
+    name: Jane
+    description: 美式英语
+  - id: en_female_jenny_uranus_bigtts
+    group: multilingual
+    name: Jenny
+    description: 美式英语
+  - id: en_male_jidongchuanjiaoshi_uranus_bigtts
+    group: multilingual
+    name: Blaze
+    description: 美式英语
+  - id: en_male_jimmy_uranus_bigtts
+    group: multilingual
+    name: Jimmy
+    description: 美式英语
+  - id: en_female_joanne_uranus_bigtts
+    group: multilingual
+    name: Joanne
+    description: 美式英语
+  - id: en_male_joker_uranus_bigtts
+    group: multilingual
+    name: Joker
+    description: 美式英语
+  - id: en_male_josh_uranus_bigtts
+    group: multilingual
+    name: Josh
+    description: 美式英语
+  - id: en_male_josh_coery_uranus_bigtts
+    group: multilingual
+    name: Josiah
+    description: 美式英语；仅单向流（本适配器即单向流，可正常使用）
+  - id: en_male_kevin_uranus_bigtts
+    group: multilingual
+    name: Kevin
+    description: 美式英语
+  - id: en_male_knightley_uranus_bigtts
+    group: multilingual
+    name: Knightley
+    description: 美式英语
+  - id: en_female_lana_del_rey_kelley_d_p1_uranus_bigtts
+    group: multilingual
+    name: Lynn
+    description: 美式英语
+  - id: en_female_lana_del_rey_parky_s_p1_uranus_bigtts
+    group: multilingual
+    name: Ivy
+    description: 美式英语
+  - id: en_male_marcus_uranus_bigtts
+    group: multilingual
+    name: Marcus
+    description: 美式英语
+  - id: en_female_mel_uranus_bigtts
+    group: multilingual
+    name: Mel
+    description: 美式英语
+  - id: en_male_michael_uranus_bigtts
+    group: multilingual
+    name: Hank
+    description: 美式英语
+  - id: en_male_michael-mouse_uranus_bigtts
+    group: multilingual
+    name: Chip
+    description: 美式英语
+  - id: en_male_michael_kevin_uranus_bigtts
+    group: multilingual
+    name: Michael_Kevin
+    description: 美式英语；仅单向流（本适配器即单向流，可正常使用）
+  - id: en_male_motivational-coach_uranus_bigtts
+    group: multilingual
+    name: Rory
+    description: 美式英语
+  - id: en_female_myra_uranus_bigtts
+    group: multilingual
+    name: Myra
+    description: 美式英语
+  - id: en_female_myra_cmb_uranus_bigtts
+    group: multilingual
+    name: Sunny
+    description: 美式英语；仅单向流（本适配器即单向流，可正常使用）
+  - id: en_female_nadia_uranus_bigtts
+    group: multilingual
+    name: Blair
+    description: 美式英语
+  - id: en_female_natasha_uranus_bigtts
+    group: multilingual
+    name: Natasha
+    description: 美式英语；仅单向流（本适配器即单向流，可正常使用）
+  - id: en_female_pleasant-female_uranus_bigtts
+    group: multilingual
+    name: Elaine
+    description: 美式英语
+  - id: en_female_rachel_p1_uranus_bigtts
+    group: multilingual
+    name: Rachel
+    description: 美式英语
+  - id: en_male_ronald_uranus_bigtts
+    group: multilingual
+    name: Ronald
+    description: 美式英语
+  - id: en_male_russell_uranus_bigtts
+    group: multilingual
+    name: Russell
+    description: 美式英语
+  - id: en_female_scarlet_p1_uranus_bigtts
+    group: multilingual
+    name: Scarlet
+    description: 美式英语
+  - id: en_female_sharron_uranus_bigtts
+    group: multilingual
+    name: Sharron
+    description: 美式英语
+  - id: en_male_simba_p1_uranus_bigtts
+    group: multilingual
+    name: Simba
+    description: 美式英语
+  - id: en_female_skye_uranus_bigtts
+    group: multilingual
+    name: Skye
+    description: 美式英语
+  - id: en_male_tom_hiddleston_p1_uranus_bigtts
+    group: multilingual
+    name: Tom
+    description: 美式英语
+  - id: en_male_valentino_uranus_bigtts
+    group: multilingual
+    name: Valentino
+    description: 美式英语
+  - id: en_male_valentino_corey_uranus_bigtts
+    group: multilingual
+    name: Clark
+    description: 美式英语；仅单向流（本适配器即单向流，可正常使用）
+  - id: en_female_wenrouzhishijieshuonv_uranus_bigtts
+    group: multilingual
+    name: Megan
+    description: 美式英语
+  - id: en_female_xinwenjieshuonv_uranus_bigtts
+    group: multilingual
+    name: Kayla
+    description: 美式英语
+  - id: en_male_yangguangjieshuonan_uranus_bigtts
+    group: multilingual
+    name: Dylan
+    description: 美式英语
+  - id: en_female_zendaya_p1_uranus_bigtts
+    group: multilingual
+    name: Zendaya
+    description: 美式英语
+  - id: es_female_bv084_uranus_bigtts
+    group: multilingual
+    name: Gracie
+    description: 西班牙语
+  - id: es_male_dani_uranus_bigtts
+    group: multilingual
+    name: Dani
+    description: 西班牙语
+  - id: es_male_guillem_uranus_bigtts
+    group: multilingual
+    name: Guillem
+    description: 西班牙语
+  - id: es_female_ht_mx_f6_uranus_bigtts
+    group: multilingual
+    name: Marisol
+    description: 西班牙语
+  - id: fr_female_fr_bv078_uranus_bigtts
+    group: multilingual
+    name: Simone
+    description: 法语
+  - id: fr_female_fr_f47_uranus_bigtts
+    group: multilingual
+    name: Camille
+    description: 法语
+  - id: fr_male_fr_m29_uranus_bigtts
+    group: multilingual
+    name: Maurice
+    description: 法语
+  - id: fr_male_usseau_uranus_bigtts
+    group: multilingual
+    name: Usseau
+    description: 法语；仅单向流（本适配器即单向流，可正常使用）
+  - id: id_male_bv160_uranus_bigtts
+    group: multilingual
+    name: Rocco
+    description: 印尼语
+  - id: id_male_bv160dialogue_uranus_bigtts
+    group: multilingual
+    name: Jude
+    description: 印尼语
+  - id: id_male_bv160narration_uranus_bigtts
+    group: multilingual
+    name: Hugo
+    description: 印尼语
+  - id: id_female_bv161_uranus_bigtts
+    group: multilingual
+    name: Clara
+    description: 印尼语
+  - id: id_female_bv161dialogue_uranus_bigtts
+    group: multilingual
+    name: Sylvia
+    description: 印尼语
+  - id: id_female_bv161narration_uranus_bigtts
+    group: multilingual
+    name: Celeste
+    description: 印尼语
+  - id: id_female_bv164_uranus_bigtts
+    group: multilingual
+    name: Crew
+    description: 印尼语
+  - id: id_male_bv164dialogue_uranus_bigtts
+    group: multilingual
+    name: Elian
+    description: 印尼语
+  - id: id_male_bv164narration_uranus_bigtts
+    group: multilingual
+    name: Ronan
+    description: 印尼语
+  - id: id_female_f20_uranus_bigtts
+    group: multilingual
+    name: Chloe
+    description: 印尼语
+  - id: id_male_han_uranus_bigtts
+    group: multilingual
+    name: Han
+    description: 印尼语
+  - id: id_male_m08_uranus_bigtts
+    group: multilingual
+    name: Kyle
+    description: 印尼语
+  - id: id_female_phulia_uranus_bigtts
+    group: multilingual
+    name: Phulia
+    description: 印尼语
+  - id: ja_female_bv024_uranus_bigtts
+    group: multilingual
+    name: Bonnie
+    description: 日语
+  - id: ja_female_bv520_uranus_bigtts
+    group: multilingual
+    name: Poppy
+    description: 日语
+  - id: ja_female_bv521_uranus_bigtts
+    group: multilingual
+    name: Aoi
+    description: 日语
+  - id: ja_female_bv522_uranus_bigtts
+    group: multilingual
+    name: Hana
+    description: 日语
+  - id: ja_female_bv523_uranus_bigtts
+    group: multilingual
+    name: Lily
+    description: 日语
+  - id: ja_male_bv524_uranus_bigtts
+    group: multilingual
+    name: Ken
+    description: 日语
+  - id: ja_female_minimi_uranus_bigtts
+    group: multilingual
+    name: Minimi
+    description: 日语；仅单向流（本适配器即单向流，可正常使用）
+  - id: ja_female_shirou_uranus_bigtts
+    group: multilingual
+    name: Shirou
+    description: 日语
+  - id: ko_male_bv545_uranus_bigtts
+    group: multilingual
+    name: Jay
+    description: 韩语
+  - id: ko_female_bv546_uranus_bigtts
+    group: multilingual
+    name: Momo
+    description: 韩语
+  - id: ko_male_m03_uranus_bigtts
+    group: multilingual
+    name: Minho
+    description: 韩语
+  - id: ko_male_shane_uranus_bigtts
+    group: multilingual
+    name: Shane
+    description: 韩语；仅单向流（本适配器即单向流，可正常使用）
+  - id: ms_male_ham_uranus_bigtts
+    group: multilingual
+    name: Ham
+    description: 马来语
+  - id: ms_male_naim_uranus_bigtts
+    group: multilingual
+    name: Naim
+    description: 马来语
+  - id: mx_female_bv065_uranus_bigtts
+    group: multilingual
+    name: Irene
+    description: 墨西哥西语
+  - id: mx_male_bv165dialogue_uranus_bigtts
+    group: multilingual
+    name: Diego
+    description: 墨西哥西语
+  - id: mx_male_bv165narrator_uranus_bigtts
+    group: multilingual
+    name: Marcos
+    description: 墨西哥西语
+  - id: mx_female_bv166dialogue_uranus_bigtts
+    group: multilingual
+    name: Lucy
+    description: 墨西哥西语
+  - id: mx_female_bv166emotion_uranus_bigtts
+    group: multilingual
+    name: Rosa
+    description: 墨西哥西语
+  - id: mx_female_bv166narrator_uranus_bigtts
+    group: multilingual
+    name: Freya
+    description: 墨西哥西语
+  - id: mx_male_felipe_uranus_bigtts
+    group: multilingual
+    name: Felipe
+    description: 墨西哥西语；仅单向流（本适配器即单向流，可正常使用）
+  - id: mx_male_ht_mx_m012_uranus_bigtts
+    group: multilingual
+    name: Derek
+    description: 墨西哥西语
+  - id: mx_female_leslie_uranus_bigtts
+    group: multilingual
+    name: Leslie
+    description: 墨西哥西语
+  - id: mx_male_marcelo_uranus_bigtts
+    group: multilingual
+    name: Marcelo
+    description: 墨西哥西语
+  - id: pt_male_bv172_uranus_bigtts
+    group: multilingual
+    name: Sam
+    description: 巴西葡萄牙语
+  - id: pt_male_bv172dialogue_uranus_bigtts
+    group: multilingual
+    name: Walter
+    description: 巴西葡萄牙语
+  - id: pt_male_bv172emotion_uranus_bigtts
+    group: multilingual
+    name: Vincent
+    description: 巴西葡萄牙语
+  - id: pt_male_bv172narrator_uranus_bigtts
+    group: multilingual
+    name: Miles
+    description: 巴西葡萄牙语
+  - id: pt_female_bv173_uranus_bigtts
+    group: multilingual
+    name: Diana
+    description: 巴西葡萄牙语
+  - id: pt_female_bv173dialogue_uranus_bigtts
+    group: multilingual
+    name: Elena
+    description: 巴西葡萄牙语
+  - id: pt_female_bv173emotion_uranus_bigtts
+    group: multilingual
+    name: Lola
+    description: 巴西葡萄牙语
+  - id: pt_female_bv173narrator_uranus_bigtts
+    group: multilingual
+    name: Emma
+    description: 巴西葡萄牙语
+  - id: pt_female_bv530_uranus_bigtts
+    group: multilingual
+    name: Sofia
+    description: 巴西葡萄牙语
+  - id: pt_male_bv531_uranus_bigtts
+    group: multilingual
+    name: Arthur
+    description: 巴西葡萄牙语
+  - id: pt_female_mari_uranus_bigtts
+    group: multilingual
+    name: Mari
+    description: 巴西葡萄牙语
+  - id: pt_male_martins_uranus_bigtts
+    group: multilingual
+    name: Toby
+    description: 巴西葡萄牙语；仅单向流（本适配器即单向流，可正常使用）
+  - id: pt_male_rael_uranus_bigtts
+    group: multilingual
+    name: Rael
+    description: 巴西葡萄牙语
+  - id: ru_female_af07_uranus_bigtts
+    group: multilingual
+    name: Amelia
+    description: 俄语
+  - id: ru_female_irinae_uranus_bigtts
+    group: multilingual
+    name: Irinae
+    description: 俄语
+  - id: ru_male_pavel_uranus_bigtts
+    group: multilingual
+    name: Pavel
+    description: 俄语
+  - id: ru_female_sophie_uranus_bigtts
+    group: multilingual
+    name: Ksenia
+    description: 俄语
+  - id: ru_male_vlad_uranus_bigtts
+    group: multilingual
+    name: Silas
+    description: 俄语
+  - id: th_female_bv568_angry_uranus_bigtts
+    group: multilingual
+    name: Valeria
+    description: 泰语
+  - id: th_female_bv568_fear_uranus_bigtts
+    group: multilingual
+    name: Iris
+    description: 泰语
+  - id: th_female_bv568_happy_uranus_bigtts
+    group: multilingual
+    name: Zara
+    description: 泰语
+  - id: th_female_bv568_hate_uranus_bigtts
+    group: multilingual
+    name: Valentina
+    description: 泰语
+  - id: th_female_bv568_neutral_uranus_bigtts
+    group: multilingual
+    name: Mildred
+    description: 泰语
+  - id: th_female_bv568_sad_uranus_bigtts
+    group: multilingual
+    name: Lydia
+    description: 泰语
+  - id: th_female_bv568_suprise_uranus_bigtts
+    group: multilingual
+    name: Phoebe
+    description: 泰语
+  - id: tl_female_annika_uranus_bigtts
+    group: multilingual
+    name: Annika
+    description: 菲律宾语
+  - id: tl_male_ed_uranus_bigtts
+    group: multilingual
+    name: Ed
+    description: 菲律宾语
+  - id: tl_female_hervie_uranus_bigtts
+    group: multilingual
+    name: Hervie
+    description: 菲律宾语
+  - id: vi_female_hong_uranus_bigtts
+    group: multilingual
+    name: Hong
+    description: 越南语
+  - id: vi_female_ling_uranus_bigtts
+    group: multilingual
+    name: Ling
+    description: 越南语
+  - id: vi_female_linh_uranus_bigtts
+    group: multilingual
+    name: Linh
+    description: 越南语
+  - id: vi_female_partner_uranus_bigtts
+    group: multilingual
+    name: Partner
+    description: 越南语
+  - id: vi_female_ruan_uranus_bigtts
+    group: multilingual
+    name: Ruan
+    description: 越南语
+  - id: vi_female_wu_uranus_bigtts
+    group: multilingual
+    name: Wu
+    description: 越南语
+  - id: vi_male_wumg_uranus_bigtts
+    group: multilingual
+    name: Wumg
+    description: 越南语
+  - id: it_male_enzo_uranus_bigtts
+    group: multilingual
+    name: Enzo
+    description: 意大利语；仅单向流（本适配器即单向流，可正常使用）

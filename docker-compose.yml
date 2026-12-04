@@ -1,0 +1,57 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: llm_router_usage
+    ports:
+      - "54329:5432"
+    volumes:
+      - llm_router_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d llm_router_usage"]
+      interval: 2s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+  hysp-llm-router:
+    build: .
+    image: hysp-llm-router:local
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - .env
+    ports:
+      - "${HYSP_LLM_ROUTER_PORT:-28473}:8080"
+    environment:
+      HYSP_LLM_ROUTER_CONFIG: /etc/hysp-llm-router/config.yaml
+      HYSP_LLM_ROUTER_DB_DSN: postgres://postgres:postgres@postgres:5432/llm_router_usage?sslmode=disable
+      AZURE_OPENAI_API_KEY_A: ${AZURE_OPENAI_API_KEY_A:-local-dev-placeholder}
+      AZURE_OPENAI_API_KEY_TTS: ${AZURE_OPENAI_API_KEY_TTS:-local-dev-placeholder}
+      VERTEXAI_API_KEY_D: ${VERTEXAI_API_KEY_D:-local-dev-placeholder}
+      VERTEXAI_API_KEY_E: ${VERTEXAI_API_KEY_E:-local-dev-placeholder}
+      INWORLD_API_KEY_F: ${INWORLD_API_KEY_F:-local-dev-placeholder}
+      LTX_API_KEY: ${LTX_API_KEY:-local-dev-placeholder}
+      VOLCENGINE_TTS_API_KEY: ${VOLCENGINE_TTS_API_KEY:-local-dev-placeholder}
+      HYSP_LLM_ROUTER_API_KEY: ${HYSP_LLM_ROUTER_API_KEY:-}
+      HYSP_LLM_ROUTER_ADMIN_KEY: ${HYSP_LLM_ROUTER_ADMIN_KEY:-}
+    volumes:
+      - ./config.example.yaml:/etc/hysp-llm-router/config.yaml:ro
+      - ./voices:/etc/hysp-llm-router/voices:ro
+
+  dashboard:
+    build:
+      context: ./frontend
+    image: hysp-llm-router-dashboard:local
+    depends_on:
+      - hysp-llm-router
+    ports:
+      - "8081:80"
+    environment:
+      LLM_ROUTER_DASHBOARD_API_BASE_URL: ""
+
+volumes:
+  llm_router_pgdata:
