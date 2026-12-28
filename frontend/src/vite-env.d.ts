@@ -12,15 +12,18 @@ interface ImportMetaEnv {
   readonly VITE_HYSP_LLM_ROUTER_BASE_URL?: string
   /** Subpath for production (e.g. /dashboard/); omit for local dev at /. */
   readonly VITE_DASHBOARD_BASE?: string
-  /** Dev-only: where Vite proxies /v1, /health, /metrics (default http://127.0.0.1:8080). */
+  /** Dev-only: where Vite proxies /v1, /health, /metrics (default http://127.0.0.1:28473). */
   readonly VITE_DEV_PROXY_API?: string
-  /** `make frontend-dev PRJ=llm-router-gw`: session default for the API env picker (`local` | `dev` | `bc-prod`). */
+  /** Opt in only when a separate operator-managed account portal is deployed. */
+  readonly VITE_ACCOUNT_PORTAL_ENABLED?: string
+  readonly VITE_PORTAL_URL_LOCAL?: string
+  /** Session default for the API env picker (`local` | `dev` | `bc-prod`). */
   readonly VITE_DASHBOARD_DEFAULT_ENV?: string
-  /** Loopback router base URL for the picker (from servers.yaml local.api_*). */
+  /** Loopback router base URL for the picker. */
   readonly VITE_DASHBOARD_API_LOCAL?: string
-  /** Remote dev router base URL for the picker (from servers.yaml dev.vite). */
+  /** Remote dev router base URL for the picker. */
   readonly VITE_DASHBOARD_API_DEV?: string
-  /** Remote bc-prod router base URL for the picker (from servers.yaml bc-prod.vite; local dev only). */
+  /** Remote bc-prod router base URL for the picker. */
   readonly VITE_DASHBOARD_API_BC_PROD?: string
 }
 

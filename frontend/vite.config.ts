@@ -13,19 +13,19 @@ export default defineConfig(({ mode }) => {
     process.env[key] ?? env[key]
   const port =
     Number.parseInt(process.env.FE_DEV_PORT || process.env.VITE_DEV_PORT || '18473', 10) || 18473
-  // Subpath under gateway nginx (e.g. /dashboard/) in Docker; default / for local `make frontend-dev PRJ=llm-router-gw`
+  // Subpath under gateway nginx (e.g. /dashboard/) in Docker; default / for `npm run local`
   const rawBase = (v('VITE_DASHBOARD_BASE') || '/').trim()
   const base = rawBase === '/' ? '/' : rawBase.endsWith('/') ? rawBase : `${rawBase}/`
   const apiTarget =
     v('VITE_DEV_PROXY_API') ??
-    // Matches docker-compose HYSP_LLM_ROUTER_PORT default + configs/dashboard/servers.yaml local.api_port
+    // Matches docker-compose HYSP_LLM_ROUTER_PORT default
     'http://127.0.0.1:28473'
   return {
     base,
     plugins: [react(), tailwindcss()],
     envPrefix: 'VITE_',
     server: {
-      host: true,
+      host: '127.0.0.1',
       port,
       proxy: {
         // rewriteWsOrigin: WebSocket Upgrade from the dev server keeps Origin: http://localhost:PORT;

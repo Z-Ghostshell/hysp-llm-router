@@ -1,8 +1,6 @@
-# hysp-llm-router
+# HYSP LLM Router: design and behavior
 
-A **Go** implementation of an LLM routing layer that replaces the Inworld stack (`llm-router` runtime, Runtime library, gRPC api-engine coupling, and Inworld-specific IDs). It keeps a small, sharp surface: **unified API**, **routing** (model resolution + target resolution), and **fallbacks**.
-
-For a short quick start, build notes, and a compact config overview, see ``hysp-llm-router/README.md``. This document is the longer **design and behavior reference**.
+See the [quickstart](../README.md) to run a local router. This reference covers the self-hosted server, not a hosted account or a credit plan.
 
 ---
 
@@ -62,7 +60,7 @@ For a short quick start, build notes, and a compact config overview, see ``hysp-
 
 **Inbound auth (optional):** If **`router.api_key_env`** is set in YAML, the router loads that env var as the shared **router API key** and requires it on **`POST /v1/chat/completions`**, **`POST /v1/responses`**, **`POST /v1/images/generations`**, **`POST /images`**, **`POST /v1/videos`**, **`GET /v1/videos/{video_id}`**, **`GET /v1/videos/{video_id}/content`**, **`POST /v1/audio/speech`**, **`POST /v1/audio/transcriptions`**, **`POST /v1/ocr`**, **`GET /v1/audio/voices`**, **`POST /v1/embeddings`**, **`POST /v1/messages`**, **`GET /v1/models`**, and **`HEAD /v1/models`**, via **`Authorization: Bearer <key>`** or **`x-api-key`**. **`GET /health`** and **`GET /metrics`** stay unauthenticated so probes and scrapes work without the router key.
 
-**Admin key (optional):** If **`router.admin_api_key_env`** is set, the route **`GET /v1/admin/overview`** is served and uses the named environment variable for inbound auth (independent of **`router.api_key_env`**). If the field is **omitted or empty**, the admin route is **not registered**. A **web dashboard** for operators lives under **`fe-projects/llm-router-gw`** (`make frontend-dev PRJ=llm-router-gw` from the monorepo root; Vite on **18473** per **`fe-projects/projects.yaml`**; **`configs/dashboard/servers.yaml`** supplies loopback **`local.api_port`** default **28473**, **dev** and optional **prod** remote bases for an in-UI **local / dev / prod** API picker when **`prod.vite`** is set, with **`ENV=local|dev|prod`** selecting the picker’s default until session storage overrides). API traffic from the UI targets the chosen base (loopback or remote), not only the Vite proxy.
+**Admin key (optional):** If **`router.admin_api_key_env`** is set, the route **`GET /v1/admin/overview`** is served and uses the named environment variable for inbound auth (independent of **`router.api_key_env`**). If the field is **omitted or empty**, the admin route is **not registered**. The [operator dashboard](../frontend) runs on port **8081** with Compose. For Vite development, run `npm ci` then `npm run local` in `frontend/` and open port **18473**. The development proxy targets `http://127.0.0.1:28473` by default; set `VITE_DEV_PROXY_API` to use a different router.
 
 **Upstream auth (to vendors):** **`POST /v1/chat/completions`** typically uses `Authorization: Bearer <upstream token>` toward OpenAI-style providers (**including `kind: xai`**). **`kind: inworld`** audio routes use **`auth_header: basic`** (default for that kind): **`Authorization: Basic <credential>`** per Inworld docs. **`POST /v1/messages`** must also accept **`x-api-key`** (and `anthropic-version`) the same way Anthropic’s API does, so **GIS / Ghost** can point `ANTHROPIC_BASE_URL` at the router without code changes (**§12**). The router forwards those headers to Anthropic when the target provider is Anthropic. Vendor-specific OpenAI→xAI mapping details: [`xai-adapter.md`](xai-adapter.md).
 

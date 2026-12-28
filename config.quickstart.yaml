@@ -1,0 +1,21 @@
+# Single-provider example. Change base_url and upstream_model together for a
+# different OpenAI-compatible provider. Clients keep using the alias "chat".
+server:
+  listen: ":8080"
+router:
+  api_key_env: HYSP_LLM_ROUTER_API_KEY
+  admin_api_key_env: HYSP_LLM_ROUTER_ADMIN_KEY
+providers:
+  - id: primary
+    kind: openai
+    base_url: https://api.openai.com/v1
+    api_key_env: UPSTREAM_API_KEY
+models:
+  chat:
+    upstream_model: gpt-4o-mini
+    capabilities: [chat]
+    client_apis: [openai_chat]
+    routing:
+      strategy: round_robin
+      accounts:
+        - provider: primary

@@ -70,7 +70,7 @@ providers:
 - **`endpoint_mode`**: Only **`openai`** is valid for **`kind: xai`** (the **`configured`** deployment style is restricted to **`kind: openai`** in config validation).
 - **`query`**: Optional; merged into upstream URLs (same as other providers).
 
-Example model rows (abbreviated; see tracked **`config.yaml`** in-repo):
+Example model rows (abbreviated; adapt these to your local config):
 
 ```yaml
 speech_voice_profiles:

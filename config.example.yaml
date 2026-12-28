@@ -1,4 +1,4 @@
-# Example hysp-llm-router configuration (same shape as the tracked reference `config.yaml` in this repo).
+# Advanced multi-provider example. For one chat model, see config.quickstart.yaml.
 # Copy to config.yaml (often gitignored) or pass: hysp-llm-router -config path/to/this/file
 #
 # Trimmed example: one latest representative model per family/capability (not every SKU).
@@ -13,9 +13,9 @@ server:
   # metrics_listen: ":9090"
 
 router:
-  api_key_env: ""
+  api_key_env: HYSP_LLM_ROUTER_API_KEY
   # Optional: HYSP_LLM_ROUTER_ADMIN_KEY for GET /v1/admin/* (overview, accounts, usage)
-  # admin_api_key_env: "HYSP_LLM_ROUTER_ADMIN_KEY"
+  admin_api_key_env: HYSP_LLM_ROUTER_ADMIN_KEY
 
 # Shared Postgres for usage tracking and account API keys.
 # database:
@@ -82,8 +82,8 @@ speech_voice_profiles:
     - id: marin
     - id: cedar
 
-  # Doubao 2.0 voices — trimmed sample. The tracked config.yaml instead keeps the full
-  # 443-voice catalog in its own file and pulls it in with:
+  # Doubao 2.0 voices — trimmed sample. To keep the full
+  # catalog in its own file, pull it in with:
   #
   #   speech_voice_profiles_files:
   #     - voices/doubao-seed-tts-2.0.yaml

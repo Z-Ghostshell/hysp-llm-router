@@ -1,9 +1,9 @@
 import type { DashboardApiEnv } from '../api/client'
 
-const DEFAULT_LOCAL_PORTAL_ORIGIN = 'http://127.0.0.1:18474'
-
 /** Customer portal URL for the selected dashboard API env, or null when no portal is deployed. */
 export function portalUrlForEnv(apiEnv: DashboardApiEnv, routerBaseURL: string): string | null {
+  // The standalone distribution does not include an account portal.
+  if (import.meta.env.VITE_ACCOUNT_PORTAL_ENABLED !== 'true') return null
   const base = routerBaseURL.trim()
   if (!base) {
     if (typeof window !== 'undefined') {
@@ -16,7 +16,7 @@ export function portalUrlForEnv(apiEnv: DashboardApiEnv, routerBaseURL: string):
   if (apiEnv === 'local') {
     const localApi = (import.meta.env.VITE_DASHBOARD_API_LOCAL ?? '').trim().replace(/\/$/, '')
     if (localApi && base === localApi) {
-      const raw = (import.meta.env.VITE_PORTAL_URL_LOCAL ?? DEFAULT_LOCAL_PORTAL_ORIGIN).trim()
+      const raw = (import.meta.env.VITE_PORTAL_URL_LOCAL ?? '').trim()
       if (!raw) {
         return null
       }

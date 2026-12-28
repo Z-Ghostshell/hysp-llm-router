@@ -447,16 +447,18 @@ export default function AccountsPage() {
                       </td>
                       <td className="px-4 py-2">
                         <div className="flex flex-wrap gap-1">
-                          <button
-                            type="button"
-                            disabled={busy || !portalUrl || !a.admin_key_plaintext || a.disabled}
-                            onClick={() => void openPortal(a)}
-                            className="inline-flex items-center gap-1 rounded border border-slate-600 px-2 py-1 text-xs text-slate-300 hover:bg-slate-800 disabled:opacity-50"
-                            title="Open account portal (one-time sign-in)"
-                          >
-                            <ExternalLink className="h-3 w-3" />
-                            Portal
-                          </button>
+                          {portalUrl ? (
+                            <button
+                              type="button"
+                              disabled={busy || !a.admin_key_plaintext || a.disabled}
+                              onClick={() => void openPortal(a)}
+                              className="inline-flex items-center gap-1 rounded border border-slate-600 px-2 py-1 text-xs text-slate-300 hover:bg-slate-800 disabled:opacity-50"
+                              title="Open account portal (one-time sign-in)"
+                            >
+                              <ExternalLink className="h-3 w-3" />
+                              Portal
+                            </button>
+                          ) : null}
                           <button
                             type="button"
                             disabled={busy || !hasAdminKey}

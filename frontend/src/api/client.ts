@@ -94,12 +94,12 @@ function migrateLegacySessionKeys(): void {
   }
 }
 
-/** Loopback/local API URL is set (`make frontend-dev PRJ=llm-router-gw`). Hosted builds omit this. */
+/** Loopback/local API URL is set. Hosted builds omit this. */
 export function isDashboardLocalConfigured(): boolean {
   return (import.meta.env.VITE_DASHBOARD_API_LOCAL ?? '').trim() !== ''
 }
 
-/** Local dev: LOCAL+DEV from `make frontend-dev PRJ=llm-router-gw`. Hosted cluster builds omit picker via runtime env. */
+/** Local dev: both local and remote API URLs must be set. Hosted cluster builds omit picker via runtime env. */
 export function isDashboardEnvPickerConfigured(): boolean {
   // Runtime single-router override (a deployed same-origin router) pins one endpoint -> no picker.
   if (runtimeRouterBaseURL() !== undefined) return false
@@ -108,7 +108,7 @@ export function isDashboardEnvPickerConfigured(): boolean {
   return local !== '' && dev !== ''
 }
 
-/** True when **`bc-prod.vite`** injected **`VITE_DASHBOARD_API_BC_PROD`** (local `make frontend-dev` only). */
+/** True when a third API URL is configured for the local picker. */
 export function isDashboardBcProdConfigured(): boolean {
   return (import.meta.env.VITE_DASHBOARD_API_BC_PROD ?? '').trim() !== ''
 }
