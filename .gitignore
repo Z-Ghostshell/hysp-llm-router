@@ -3,3 +3,5 @@ frontend/node_modules/
 frontend/dist/
 bin/
 /hysp-llm-router
+/config.yaml
+/.claude/

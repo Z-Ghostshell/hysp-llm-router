@@ -131,7 +131,7 @@ Two complementary per-request mechanisms, both documented top-level fields on th
 
 ### Voice catalog
 
-**`GET /v1/audio/voices?model=<logical>`** serves a **static** catalog from YAML `speech_voices` / `speech_voices_profile`. The tracked `config.yaml` ships the full 2.0 catalog as `doubao_seed_tts_2_0` — **443 voices**: 93 base (general / role-play / dubbing / support / education / audiobook), 199 ICL role voices (`ICL_uranus_*_tob`), and 151 multilingual (Arabic, German, English, Spanish, French, Indonesian, Japanese, Korean, Malay, Mexican Spanish, Brazilian Portuguese, Russian, Thai, Filipino, Vietnamese, Italian). Each row carries an optional **`group`** (`base` | `icl` | `multilingual`) so clients can filter the three vendor tables without mixing them; **`?group=`** applies the same filter server-side.
+**`GET /v1/audio/voices?model=<logical>`** serves a **static** catalog from YAML `speech_voices` / `speech_voices_profile`. The [voice profile](../voices/doubao-seed-tts-2.0.yaml) ships the full 2.0 catalog as `doubao_seed_tts_2_0` — **443 voices**: 93 base (general / role-play / dubbing / support / education / audiobook), 199 ICL role voices (`ICL_uranus_*_tob`), and 151 multilingual (Arabic, German, English, Spanish, French, Indonesian, Japanese, Korean, Malay, Mexican Spanish, Brazilian Portuguese, Russian, Thai, Filipino, Vietnamese, Italian). Each row carries an optional **`group`** (`base` | `icl` | `multilingual`) so clients can filter the three vendor tables without mixing them; **`?group=`** applies the same filter server-side.
 
 Because it is large, the catalog lives in its own file and is pulled in with `speech_voice_profiles_files` (paths relative to the main config; see design §11.4):
 

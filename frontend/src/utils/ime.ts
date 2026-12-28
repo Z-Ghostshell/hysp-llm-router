@@ -5,9 +5,6 @@
  *
  * Checks both the React synthetic event and `nativeEvent`, plus `keyCode === 229`
  * for browsers that omit `isComposing` on the confirming keydown.
- *
- * Keep in sync with fe-projects/_shared/ime.ts (this project's Docker context is
- * fe-projects/llm-router-gw only, so it cannot import ../_shared).
  */
 export function isImeComposing(e: {
   isComposing?: boolean

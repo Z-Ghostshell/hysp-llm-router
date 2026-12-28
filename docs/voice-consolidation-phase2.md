@@ -1,5 +1,7 @@
 # Voice consolidation — phase 2/3 plan
 
+> Historical design note: the account portal mentioned here is a separate application, not part of this repository or the operator dashboard.
+
 Follow-up to [`voice-consolidation.md`](voice-consolidation.md) (phase 1 shipped: Inworld clone/design/publish, registry, `sk-` business routes). This plans the next three deliverables, shipped as **independent PRs**:
 
 1. **Portal Voices UI** (+ `ak-` account voice routes) — **shipped** (#1555).
@@ -89,7 +91,7 @@ Three edits: `src/pages/VoicesPage.tsx` (new), a `<Route path="voices">` in `App
 ### PR1 deliverables & validation
 - Backend: new account routes + handler-core refactor + tests (account-scoped list/create/delete, ownership isolation across accounts).
 - Frontend: `VoicesPage`, client methods, `FormData` fetch fix, route + nav.
-- Validate: `go test`/`go vet`; `make frontend-dev PRJ=llm-router-portal` against a local router with an Inworld clone target; clone a voice from audio, design→save, list, delete. `pre-commit` (go + fe-eslint/typecheck/prettier).
+- Validate: `go test`/`go vet`; run the separate account portal against a local router with an Inworld clone target; clone a voice from audio, design→save, list, delete. `pre-commit` (go + fe-eslint/typecheck/prettier).
 
 ---
 
